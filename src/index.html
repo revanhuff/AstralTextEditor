@@ -8,11 +8,18 @@
     <script defer src ="render.js"></script>
   </head>
   <body>
+    <!--TOP NAVIGATION BAR-->
+    <div class="topnav">
+      <button id="openFile">Open File</button>
+      <button id="saveFile">Save File</button>
+    </div>
     <!-- <h1>Press the button to open a file.</h1> -->
-    <button id="openFile">Open File</button>
-    <button id="saveFile">Save File</button>
     <div id="content-area">
       <div id="editor"></div>
+    </div>
+    <div id="status-bar">
+      <span id="file-info">No file open</span>
+      <span id="language-mode">Plain Text</span>
     </div>
   </body>
 </html>

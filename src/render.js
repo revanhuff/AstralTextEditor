@@ -8,6 +8,10 @@ const url = require('url');
 const amdLoader = require('../node_modules/monaco-editor/min/vs/loader.js');
 const amdRequire = amdLoader.require;
 
+//Information about the file to later use
+const fileInfo = document.getElementById('file-info');
+const languageMode = document.getElementById('language-mode');
+
 const loadFileBtn = document.getElementById('openFile');
 const saveFileBtn = document.getElementById('saveFile');
 
@@ -46,12 +50,44 @@ async function loadFile() {
     
     // Invoke the main process to open the dialog
     const fileData = await ipcRenderer.invoke('dialog:openFile');
-    
-    // If the user didn't cancel the dialog, fileData will contain the content
-    if (fileData) {     
-        if (editorInstance) {
-            editorInstance.setValue(fileData.content);
+
+    //Only run if the user actually picked a file
+    if (fileData && editorInstance) {     
+        //Set the editor text
+        editorInstance.setValue(fileData.content);
+
+        //Get the extension and file name
+        const fileName = fileData.path.split(/[\\/]/).pop(); // Works for both / and \ paths
+        const ext = fileName.split('.').pop().toLowerCase();
+        
+        //Update the Status Bar
+        const fileInfo = document.getElementById('file-info');
+        const languageMode = document.getElementById('language-mode');
+        
+        if (fileInfo) fileInfo.textContent = `Editing: ${fileName}`;
+        
+        //Automatic Language Detection
+        const langMap = { 
+            'cpp': 'cpp', 
+            'hpp': 'cpp', 
+            'rs': 'rust', 
+            'js': 'javascript', 
+            'ts': 'typescript',
+            'json': 'json',
+            'html': 'html',
+            'css': 'css'
+        };
+
+        const detectedLang = langMap[ext] || 'plaintext';
+        
+        if (languageMode) {
+            // Make the display look nicer (e.g., 'cpp' -> 'C++')
+            const displayNames = { 'cpp': 'C++', 'rust': 'Rust', 'javascript': 'JavaScript' };
+            languageMode.textContent = displayNames[detectedLang] || detectedLang.toUpperCase();
         }
+
+        //Tell Monaco to switch highlighting
+        monaco.editor.setModelLanguage(editorInstance.getModel(), detectedLang);
     }
 }
 
