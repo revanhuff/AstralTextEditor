@@ -4,22 +4,34 @@
     <meta charset="UTF-8" />
     <title>Astral Text Editor</title>
     <link rel="stylesheet" href="index.css" />
-
-    <script defer src ="render.js"></script>
+    <script src="./node_modules/monaco-editor/min/vs/loader.min.js"></script>
+    <script defer src="render.js"></script>
   </head>
   <body>
-    <!--TOP NAVIGATION BAR-->
     <div class="topnav">
       <button id="openFile">Open File</button>
       <button id="saveFile">Save File</button>
     </div>
-    <!-- <h1>Press the button to open a file.</h1> -->
+
     <div id="content-area">
       <div id="editor"></div>
     </div>
+
     <div id="status-bar">
       <span id="file-info">No file open</span>
       <span id="language-mode">Plain Text</span>
     </div>
+
+    <svg width="0" height="0" style="position:absolute; display: none;">
+      <defs>
+        <filter id="glow-filter" x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur stdDeviation="10" result="coloredBlur" />
+          <feMerge>
+            <feMergeNode in="coloredBlur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+      </defs>
+    </svg>
   </body>
 </html>

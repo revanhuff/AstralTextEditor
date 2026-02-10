@@ -35,6 +35,10 @@ amdRequire(['vs/editor/editor.main'], function() {
     editorInstance = monaco.editor.create(document.getElementById('editor'), {
         value: '// Ready to edit...', 
         language: 'javascript',
+        fontFamily: '"JetBrains Mono", "Fira Code", monospace',
+        fontSize: 16,
+        fontLigatures: true,
+        fontWeight: "300",
         theme: 'vs-dark', // Dark mode by default
         automaticLayout: true // Handles resizing
     });
