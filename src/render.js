@@ -42,6 +42,41 @@ amdRequire(['vs/editor/editor.main'], function() {
         theme: 'vs-dark', // Dark mode by default
         automaticLayout: true // Handles resizing
     });
+
+    //Typing animation
+    // ... (Inside your amdRequire callback where editorInstance is created)
+
+let characterDecorations = [];
+
+    editorInstance.onDidChangeModelContent((e) => {
+        const lastChange = e.changes[0];
+        if (!lastChange || lastChange.text === "") return; // Ignore deletions
+
+        const range = new monaco.Range(
+            lastChange.range.startLineNumber,
+            lastChange.range.startColumn,
+            lastChange.range.startLineNumber,
+            lastChange.range.startColumn + lastChange.text.length
+        );
+
+        //Apply letter shake to just the change
+        const newDecorations = [
+            {
+                range: range,
+                options: {
+                    inlineClassName: 'letter-shake'
+                }
+            }
+        ];
+
+        //Update decorations
+        const addedDecorations = editorInstance.deltaDecorations([], newDecorations);
+
+        //Remove animation class once its done for performance
+        setTimeout(() => {
+            editorInstance.deltaDecorations(addedDecorations, []);
+        }, 150);
+    });
 });
 
 
