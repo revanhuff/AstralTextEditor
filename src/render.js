@@ -1,5 +1,4 @@
-const fs = require('fs');
-const path = require('path');
+const { ipcRenderer } = require('electron');
 
 //Buttons
 const loadFileBtn = document.getElementById('openFile');
@@ -7,21 +6,20 @@ loadFileBtn.onclick = loadFile;
 
 
 async function loadFile() {
-    try {
-        const filePath = path.join(__dirname, 'test.txt');
-        const data = fs.readFileSync(filePath, 'utf8');
-
-
+    console.log('Button Pressed');
+    
+    // Invoke the main process to open the dialog
+    const fileData = await ipcRenderer.invoke('dialog:openFile');
+    
+    // If the user didn't cancel the dialog, fileData will contain the content
+    if (fileData) {
         let display = document.getElementById('file-content');
-        if(!display) {
+        if (!display) {
             display = document.createElement('pre');
             display.id = 'file-content';
             document.body.appendChild(display);
         }
-        display.textContent = data;
-
-    } catch(err) {
-        console.error('Error reading file:', err)
+        display.textContent = fileData.content;
     }
 }
 
