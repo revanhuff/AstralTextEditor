@@ -26,16 +26,6 @@ const createWindow = () => {
   //mainWindow.webContents.openDevTools();
 };
 
-ipcMain.handle('dialog:openFile', async () => {
-  const { canceled, filePaths } = await dialog.showOpenDialog();
-  if(!canceled) {
-    return {
-      content: fs.readFileSync(filePaths[0], 'utf8'),
-      path: filePaths[0]
-    };
-  }
-});
-
 
 // This method will be called when Electron has finished
 // initialization and is ready to create browser windows.
@@ -63,3 +53,34 @@ app.on('window-all-closed', () => {
 
 // In this file you can include the rest of your app's specific main process
 // code. You can also put them in separate files and import them here.
+ipcMain.handle('dialog:openFile', async () => {
+  const { canceled, filePaths } = await dialog.showOpenDialog();
+  if(!canceled) {
+    return {
+      content: fs.readFileSync(filePaths[0], 'utf8'),
+      path: filePaths[0]
+    };
+  }
+});
+
+ipcMain.handle('dialog:saveFile', async (event, content) => {
+  const {canceled, filePath} = await dialog.showSaveDialog({
+    title: 'Save File',
+    buttonLabel: 'Save File',
+    filters: [
+      { name: 'Text Files', extensions: ['txt'] },
+      {name: 'All Files', extensions: ['*']}
+    ]
+  });
+
+  if(!canceled && filePath) {
+    try {
+      fs.writeFileSync(filePath, content, 'utf8');
+      return true;
+    } catch (err) {
+      console.error("Failed to save file:", err);
+      return false;
+    }
+  }
+  return false;
+})
