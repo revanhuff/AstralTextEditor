@@ -174,8 +174,8 @@ async function loadFile() {
 
     //Only run if the user actually picked a file
     if (fileData && editorInstance) {     
-        //Set the editor text
-        editorInstance.setValue(fileData.content);
+        
+        handleFileSelection(fileData.path, fileData.content);
 
         //Get the extension and file name
         const fileName = fileData.path.split(/[\\/]/).pop(); // Works for both / and \ paths
