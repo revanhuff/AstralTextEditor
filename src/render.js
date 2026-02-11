@@ -17,6 +17,10 @@ const saveFileBtn = document.getElementById('saveFile');
 
 let editorInstance;
 
+//To be used for having multiple "tabs"
+const openFiles = new Map();
+let activeFilePath = null;
+
 
 //Window buttons
 document.getElementById('min-btn').onclick = () => {
@@ -224,5 +228,34 @@ async function saveFile() {
         console.log('File saved successfully!');
     } else {
         console.log('Save cancelled or failed.');
+    }
+}
+
+function handleFileSelection(filePath, content) {
+    //Check if any tabs has this path already
+    if(openFiles.has(filePath)) {
+        switchTab(filePath);
+    } else {
+        //Create a new model for the path
+        const newModel = monaco.editor.createModel(
+            content,
+            undefined,
+            monaco.Uri.file(filePath)
+        );
+
+        //Save it into the map
+        openFiles.set(filePath, newModel);
+
+        //Move to the new model
+        editorInstance.setModel(newModel);
+        activeFilePath = filePath;
+    }
+}
+
+function switchTab(path) {
+    const targetModel = openFiles.get(path);
+    if(targetModel) {
+        editorInstance.setModel(targetModel);
+        activeFilePath = path;
     }
 }
