@@ -121,6 +121,10 @@ body {
   color: #cdd6f4;
 }
 
+#tab-bar {
+  height: 30px;
+}
+
 
 /*Shaking Animations*/
 .letter-shake {

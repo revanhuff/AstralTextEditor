@@ -250,6 +250,8 @@ function handleFileSelection(filePath, content) {
         editorInstance.setModel(newModel);
         activeFilePath = filePath;
     }
+    //Update the UI to create the tab
+    updateTabUI();
 }
 
 function switchTab(path) {
@@ -258,4 +260,36 @@ function switchTab(path) {
         editorInstance.setModel(targetModel);
         activeFilePath = path;
     }
+}
+
+function updateTabUI() {
+    const tabBar = document.getElementById('tab-bar');
+
+    //Clear it so buttons don't duplicate
+    tabBar.innerHTML = "";
+
+    //Loop through the map for every open tab
+    openFiles.forEach((model, filePath) => {
+        //Create new button here, style it, and stick it into tab-bar
+        const newTab = document.createElement('button');
+
+        //Get only file name for the label (not the entire file path)
+        const fileName = filePath.split(/[\\/]/).pop();
+        newTab.textContent = fileName;
+        newTab.classList.add('tab-btn');
+
+        //Highlight the active button
+        if(filePath == activeFilePath) {
+            newTab.classList.add('active');
+        }
+
+        //Switch the file when clicked
+        newTab.onclick = () => {
+            switchTab(filePath);
+            updateTabUI(); //redraw
+        };
+
+        //Add to the tabBar
+        tabBar.appendChild(newTab);
+    });
 }
