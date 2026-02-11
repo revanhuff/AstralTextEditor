@@ -1,12 +1,12 @@
 //This uses monaco editor
 
-const { ipcRenderer, remote } = require('electron');
-const path = require('path');
-const url = require('url');
+//const { ipcRenderer, remote } = require('electron');
+//const path = require('path');
+//const url = require('url');
 
 //Import the loader directly
-const amdLoader = require('../node_modules/monaco-editor/min/vs/loader.js');
-const amdRequire = amdLoader.require;
+//const amdLoader = require('../node_modules/monaco-editor/min/vs/loader.js');
+//const amdRequire = amdLoader.require;
 
 //Information about the file to later use
 const fileInfo = document.getElementById('file-info');
@@ -23,33 +23,25 @@ let activeFilePath = null;
 
 
 //Window buttons
-document.getElementById('min-btn').onclick = () => {
-    ipcRenderer.send('window-min');
-};
-
-document.getElementById('max-btn').onclick = () => {
-    ipcRenderer.send('window-max');
-};
-
-document.getElementById('close-btn').onclick = () => {
-    ipcRenderer.send('window-close');
-};
+document.getElementById('min-btn').onclick = () => window.electronAPI.minimize();
+document.getElementById('max-btn').onclick = () => window.electronAPI.maximize();
+document.getElementById('close-btn').onclick = () => window.electronAPI.close();
 
 //Converts system file path to a path that monaco is able to use.
-function uriFromPath(_path) {
+/*function uriFromPath(_path) {
     return url.pathToFileURL(path.resolve(_path)).href;
-}
+}*/
 
 //looks in the node_modules folder relative to where this script is running.
-amdRequire.config({
-    baseUrl: uriFromPath(path.join(__dirname, '../node_modules/monaco-editor/min'))
+require.config({
+    paths: { 'vs': '../node_modules/monaco-editor/min/vs' }
 });
 
 // workaround monaco-css not understanding the environment
 self.module = undefined;
 
 //Draws editor within the editor dev
-amdRequire(['vs/editor/editor.main'], function() {
+require(['vs/editor/editor.main'], function() {
     monaco.editor.defineTheme('catppuccin-mocha', {
     base: 'vs-dark', // Inherit basic dark mode properties
     inherit: true,
@@ -159,6 +151,10 @@ amdRequire(['vs/editor/editor.main'], function() {
             return null;
         }
     })
+
+    // Start the restore sequence after Monaco is ready
+    // (Make sure your monaco loader calls this!)
+    restoreSession();
 });
 
 
@@ -170,7 +166,7 @@ async function loadFile() {
     console.log('Opening file:');
     
     // Invoke the main process to open the dialog
-    const fileData = await ipcRenderer.invoke('dialog:openFile');
+    const fileData = await window.electronAPI.openFileDialog();
 
     //Only run if the user actually picked a file
     if (fileData && editorInstance) {     
@@ -214,20 +210,20 @@ async function loadFile() {
 
 async function saveFile() {
     if (!editorInstance) return;
+    const textToSave = editorInstance.getValue();
 
-    const textToSave = editorInstance.getValue(); // Get the current text from the editor
-    
-    if (!textToSave) {
-        console.log("Nothing to save");
-        return;
-    }
-
-    const success = await ipcRenderer.invoke('dialog:saveFile', textToSave);
-    
-    if (success) {
-        console.log('File saved successfully!');
+    if (activeFilePath) {
+        const success = await window.electronAPI.saveFile(activeFilePath, textToSave);
+        if (success) {
+            console.log('Saved silently.');
+        }
     } else {
-        console.log('Save cancelled or failed.');
+        const result = await window.electronAPI.saveFileAs(textToSave);
+        if (result && result.filePath) {
+            activeFilePath = result.filePath;
+            openFiles.set(activeFilePath, editorInstance.getModel());
+            updateTabUI();
+        }
     }
 }
 
@@ -252,6 +248,9 @@ function handleFileSelection(filePath, content) {
     }
     //Update the UI to create the tab
     updateTabUI();
+
+    //Update the electron-store
+    window.electronAPI.saveSession(Array.from(openFiles.keys()));
 }
 
 function switchTab(path) {
@@ -328,6 +327,37 @@ function closeTab(path) {
         }
 
         //Update the UI
+        updateTabUI();
+        
+        // Update the electron-store
+        window.electronAPI.saveSession(Array.from(openFiles.keys()));
+    }
+}
+
+async function loadFileFromPath(path) {
+    //Call main process to read the file data
+    const fileData = await window.electronAPI.readFilePath(path);
+
+    if(fileData) {
+        handleFileSelection(fileData.path, fileData.content);
+    } else {
+        console.error("Could not restore file:", path);
+    }
+}
+
+async function restoreSession() {
+    // Get the list of saved paths from electron-store
+    const savedPaths = await window.electronAPI.getSession();
+
+    if (savedPaths && savedPaths.length > 0) {
+        console.log(`Restoring ${savedPaths.length} tabs...`);
+        
+        //Load each file
+        await Promise.all(savedPaths.map(path => loadFileFromPath(path)));
+        
+        //Switch to the last file opened to make it the focus
+        //const lastPath = savedPaths[savedPaths.length - 1];
+        //switchTab(lastPath);
         updateTabUI();
     }
 }

@@ -1,6 +1,8 @@
 const { app, BrowserWindow, ipcMain, dialog, Menu } = require('electron');
 const path = require('node:path');
-const fs = require('fs');
+const fs = require('fs').promises;
+const Store = require('electron-store');
+const store = new (Store.default || Store)();
 
 // Handle creating/removing shortcuts on Windows when installing/uninstalling.
 if (require('electron-squirrel-startup')) {
@@ -14,9 +16,9 @@ const createWindow = () => {
     height: 800,
     frame:false,
     webPreferences: {
-      //preload: path.join(__dirname, 'preload.js'),
+      preload: path.join(__dirname, 'preload.js'),
       nodeIntegration: true,
-      contextIsolation: false,
+      contextIsolation: true,
     },
   });
 
@@ -76,32 +78,74 @@ app.on('window-all-closed', () => {
 // code. You can also put them in separate files and import them here.
 ipcMain.handle('dialog:openFile', async () => {
   const { canceled, filePaths } = await dialog.showOpenDialog();
-  if(!canceled) {
-    return {
-      content: fs.readFileSync(filePaths[0], 'utf8'),
-      path: filePaths[0]
-    };
+  if (!canceled && filePaths.length > 0) {
+    try {
+      // Updated to use the promise version
+      const content = await fs.readFile(filePaths[0], 'utf8');
+      return {
+        content: content,
+        path: filePaths[0]
+      };
+    } catch (err) {
+      console.error("Error reading file:", err);
+    }
   }
 });
 
-ipcMain.handle('dialog:saveFile', async (event, content) => {
-  const {canceled, filePath} = await dialog.showSaveDialog({
-    title: 'Save File',
-    buttonLabel: 'Save File',
+
+ipcMain.handle('file:save', async (event, filePath, content) => {
+  try {
+    console.log(`Saving ${content.length} characters to ${filePath}`);
+    await fs.writeFile(filePath, content, 'utf8'); 
+    return true;
+  } catch (err) {
+    console.error("ALARM: The file did NOT actually save!", err);
+    return false;
+  }
+});
+
+
+ipcMain.handle('file:saveAs', async (event, content) => {
+  const { canceled, filePath } = await dialog.showSaveDialog({
+    title: 'Save File As',
+    buttonLabel: 'Save',
     filters: [
-      { name: 'Text Files', extensions: ['txt'] },
-      {name: 'All Files', extensions: ['*']}
+      { name: 'All Files', extensions: ['*'] }
     ]
   });
 
-  if(!canceled && filePath) {
+  if (!canceled && filePath) {
     try {
-      fs.writeFileSync(filePath, content, 'utf8');
-      return true;
+      await fs.writeFile(filePath, content, 'utf8');
+      return { filePath }; // Return the path so the frontend can track it
     } catch (err) {
-      console.error("Failed to save file:", err);
-      return false;
+      console.error("Failed Save As:", err);
+      return null;
     }
   }
-  return false;
-})
+  return null;
+});
+
+
+
+ipcMain.on('save-session', (event, paths) => {
+  store.set('openFiles', paths);
+});
+
+
+ipcMain.handle('get-session', () => {
+  return store.get('openFiles') || [];
+});
+
+ipcMain.handle('file:readFromPath', async (event, filePath) => {
+    try {
+        const content = await fs.readFile(filePath, 'utf8');
+        return {
+            content: content,
+            path: filePath
+        };
+    } catch (err) {
+        console.error("Failed to read file for session restore:", err);
+        return null; // File couldn't be opened
+    }
+});
