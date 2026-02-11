@@ -270,26 +270,64 @@ function updateTabUI() {
 
     //Loop through the map for every open tab
     openFiles.forEach((model, filePath) => {
-        //Create new button here, style it, and stick it into tab-bar
-        const newTab = document.createElement('button');
+        // Create the main tab container
+        const tab = document.createElement('div');
+        tab.classList.add('tab');
+        if (filePath === activeFilePath) tab.classList.add('active');
 
-        //Get only file name for the label (not the entire file path)
-        const fileName = filePath.split(/[\\/]/).pop();
-        newTab.textContent = fileName;
-        newTab.classList.add('tab-btn');
-
-        //Highlight the active button
-        if(filePath == activeFilePath) {
-            newTab.classList.add('active');
-        }
-
-        //Switch the file when clicked
-        newTab.onclick = () => {
+        //Create the label (filename only, not entire path)
+        const label = document.createElement('span');
+        label.textContent = filePath.split(/[\\/]/).pop(); //
+        
+        // When clicking the label, switch to that tab
+        label.onclick = () => {
             switchTab(filePath);
-            updateTabUI(); //redraw
+            updateTabUI(); //
         };
 
-        //Add to the tabBar
-        tabBar.appendChild(newTab);
+        //Create the close Button
+        const closeBtn = document.createElement('span');
+        closeBtn.textContent = ' ×';
+        closeBtn.classList.add('close-btn');
+
+        // When clicking the close-btn, close the tab
+        closeBtn.onclick = (e) => {
+            e.stopPropagation();
+            closeTab(filePath);
+        };
+
+        //Append everything to the tab and tabBar
+        tab.appendChild(label);
+        tab.appendChild(closeBtn);
+        tabBar.appendChild(tab);
     });
+}
+
+function closeTab(path) {
+    //Get the model from the Map
+    const model = openFiles.get(path);
+
+    if(model) {
+        //Get rid of the model then delete it from the Map
+        model.dispose();
+        openFiles.delete(path);
+
+        //What to show next
+        if(activeFilePath == path) {
+            //Get all other paths
+            const remainingPaths = Array.from(openFiles.keys());
+
+            if(remainingPaths.length > 0) {
+                //Switch to last opened file.
+                switchTab(remainingPaths[remainingPaths.length - 1]);
+            } else {
+                //If no other files, clear editor and tracker
+                editorInstance.setModel(null);
+                activeFilePath = null;
+            }
+        }
+
+        //Update the UI
+        updateTabUI();
+    }
 }
