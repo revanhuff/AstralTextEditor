@@ -5,16 +5,33 @@
     <title>Astral Text Editor</title>
     <link rel="stylesheet" href="index.css" />
     <script src="./node_modules/monaco-editor/min/vs/loader.min.js"></script>
+    <script src="effects.js"></script>
     <script defer src="render.js"></script>
   </head>
   <body>
     <div class="topnav">
-      <button id="openFile">Open File</button>
-      <button id="saveFile">Save File</button>
+      <div class="nav-section left">
+        <button class="text-button" id="openFile">Open</button>
+        <button class="text-button" id="saveFile">Save</button>
+        <div id="tab-bar"></div>
+      </div>
+
+      <div class="nav-section title-drag">
+        <span class="app-title">ASTRAL</span>
+      </div>
+
+      <div class="nav-section window-controls">
+        <button class="button" id="min-btn">—</button>
+        <button class="button" id="max-btn">▢</button>
+        <button class="button" id="close-btn" class="close">✕</button>
+      </div>
     </div>
 
     <div id="content-area">
-      <div id="editor"></div>
+      <div id="editor-wrapper" style="position: relative;">
+        <div id="editor"></div>
+        <canvas id="spark-canvas" style="position: absolute; top: 0; left: 0; pointer-events: none;"></canvas>
+      </div>
     </div>
 
     <div id="status-bar">

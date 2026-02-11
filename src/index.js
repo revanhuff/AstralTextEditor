@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, Menu } = require('electron');
 const path = require('node:path');
 const fs = require('fs');
 
@@ -10,8 +10,9 @@ if (require('electron-squirrel-startup')) {
 const createWindow = () => {
   // Create the browser window.
   const mainWindow = new BrowserWindow({
-    width: 800,
-    height: 600,
+    width: 1200,
+    height: 800,
+    frame:false,
     webPreferences: {
       //preload: path.join(__dirname, 'preload.js'),
       nodeIntegration: true,
@@ -24,6 +25,26 @@ const createWindow = () => {
 
   // Open the DevTools.
   //mainWindow.webContents.openDevTools();
+
+  //Get rid of the application menu (MenuBar)
+  Menu.setApplicationMenu(null);
+
+  ipcMain.on('window-min', () => {
+      if (mainWindow) mainWindow.minimize();
+  });
+
+  ipcMain.on('window-max', () => {
+      if (!mainWindow) return;
+      if (mainWindow.isMaximized()) {
+          mainWindow.unmaximize();
+      } else {
+          mainWindow.maximize();
+      }
+  });
+
+  ipcMain.on('window-close', () => {
+      if (mainWindow) mainWindow.close();
+  });
 };
 
 

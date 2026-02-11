@@ -1,6 +1,6 @@
 //This uses monaco editor
 
-const { ipcRenderer } = require('electron');
+const { ipcRenderer, remote } = require('electron');
 const path = require('path');
 const url = require('url');
 
@@ -17,6 +17,20 @@ const saveFileBtn = document.getElementById('saveFile');
 
 let editorInstance;
 
+
+//Window buttons
+document.getElementById('min-btn').onclick = () => {
+    ipcRenderer.send('window-min');
+};
+
+document.getElementById('max-btn').onclick = () => {
+    ipcRenderer.send('window-max');
+};
+
+document.getElementById('close-btn').onclick = () => {
+    ipcRenderer.send('window-close');
+};
+
 //Converts system file path to a path that monaco is able to use.
 function uriFromPath(_path) {
     return url.pathToFileURL(path.resolve(_path)).href;
@@ -32,21 +46,49 @@ self.module = undefined;
 
 //Draws editor within the editor dev
 amdRequire(['vs/editor/editor.main'], function() {
+    monaco.editor.defineTheme('catppuccin-mocha', {
+    base: 'vs-dark', // Inherit basic dark mode properties
+    inherit: true,
+    rules: [
+        { token: '', foreground: 'cdd6f4', background: '1e1e2e' },
+        { token: 'keyword', foreground: 'cba6f7', fontStyle: 'bold' },
+        { token: 'string', foreground: 'a6e3a1' },
+        { token: 'identifier', foreground: '89dceb' }, // Sky
+        { token: 'type', foreground: 'f9e2af' },       // Yellow
+        { token: 'function', foreground: '89b4fa' },   // Blue
+        { token: 'comment', foreground: '6c7086', fontStyle: 'italic' },
+        { token: 'number', foreground: 'fab387' },     // Peach
+        { token: 'operator', foreground: '94e2d5' },   // Teal
+    ],
+    colors: {
+        'editor.background': '#1e1e2e',
+        'editor.foreground': '#cdd6f4',
+        'editorCursor.foreground': '#f5e0dc', // Rosewater
+        'editor.lineHighlightBackground': '#313244', // Surface0
+        'editorLineNumber.foreground': '#45475a',
+        'editorLineNumber.activeForeground': '#cba6f7',
+        'editor.selectionBackground': '#585b70',
+        'editor.inactiveSelectionBackground': '#45475a',
+    }
+});
+
     editorInstance = monaco.editor.create(document.getElementById('editor'), {
-        value: '// Ready to edit...', 
-        language: 'javascript',
+        value: '// Begin typing:', 
+        language: 'plaintext',
         fontFamily: '"JetBrains Mono", "Fira Code", monospace',
         fontSize: 16,
         fontLigatures: true,
         fontWeight: "300",
-        theme: 'vs-dark', // Dark mode by default
+        theme: 'catppuccin-mocha', // catppucin-mocha
         automaticLayout: true // Handles resizing
     });
 
-    //Typing animation
-    // ... (Inside your amdRequire callback where editorInstance is created)
+    if (typeof initEffects === 'function') {
+        initEffects(editorInstance);
+    }
 
-let characterDecorations = [];
+
+    let characterDecorations = [];
 
     editorInstance.onDidChangeModelContent((e) => {
         const lastChange = e.changes[0];
@@ -77,6 +119,42 @@ let characterDecorations = [];
             editorInstance.deltaDecorations(addedDecorations, []);
         }, 150);
     });
+
+    //Save hotkey
+    editorInstance.addAction({
+        id: 'save-file-hotkey',
+        label: 'Save File',
+        keybindings: [
+            monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS
+        ],
+        precondition: null,
+        keybindingContext: null,
+        contextMenuGroupId: 'navigation',
+        contextMenuOrder: 1.5,
+        run: function(ed) {
+            console.log("Ctrl+S pressed! Saving");
+            saveFile();
+            return null;
+        }
+    })
+
+    //Load file hotkey
+    editorInstance.addAction({
+        id: 'load-file-hotkey',
+        label: 'Load File',
+        keybindings: [
+            monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyO
+        ],
+        precondition: null,
+        keybindingContext: null,
+        contextMenuGroupId: 'navigation',
+        contextMenuOrder: 1.5,
+        run: function(ed) {
+            console.log("Ctrl+O pressed! Opening File:");
+            loadFile();
+            return null;
+        }
+    })
 });
 
 
