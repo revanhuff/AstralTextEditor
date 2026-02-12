@@ -76,7 +76,17 @@ require(['vs/editor/editor.main'], function() {
         fontLigatures: true,
         fontWeight: "300",
         theme: 'catppuccin-mocha', // catppucin-mocha
-        automaticLayout: true // Handles resizing
+        automaticLayout: true, // Handles resizing
+
+        // PERFORMANCE FIXES:
+        scrollBeyondLastLine: false,   // Reduces math for the scroll container
+        renderWhitespace: 'none',      // Showing whitespace in long files is expensive
+        fastScrollSensitivity: 7,
+        hideCursorInOverviewRuler: true,
+        
+        // Stops Monaco from trying to "anticipate" every possible layout change
+        //tldr: big perf changes
+        disableLayerHinting: true
     });
 
     editorInstance.onDidChangeModelContent((e) => {
