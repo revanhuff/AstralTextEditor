@@ -14,13 +14,20 @@ const createWindow = () => {
   const mainWindow = new BrowserWindow({
     width: 1200,
     height: 800,
+    icon: path.join(__dirname, '../assets/tempLogo.png'),
     frame:false,
+    title: 'Astral',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       nodeIntegration: true,
       contextIsolation: true,
     },
   });
+
+  // For Linux/Wayland specifically:
+  if (process.platform === 'linux') {
+      app.setName('Astral');
+  }
 
   // and load the index.html of the app.
   mainWindow.loadFile(path.join(__dirname, 'index.html'));

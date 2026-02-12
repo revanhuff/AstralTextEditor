@@ -33,7 +33,8 @@
     "forge": {
       "packagerConfig": {
         "asar": true,
-        "executableName": "Astral"
+        "executableName": "Astral",
+        "icon": "./assets/tempLogo"
       },
       "makers": [
         {
@@ -42,6 +43,7 @@
             "options": {
               "id": "com.astra463.astral",
               "bin": "Astral",
+              "icon": "./assets/tempLogo.png",
               "categories": [
                 "Development",
                 "TextEditor"
