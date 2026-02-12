@@ -1,7 +1,7 @@
 {
   "name": "astral-text-editor",
   "productName": "Astral",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "description": "Fancy looking text and code editor",
   "main": "src/index.js",
   "private": true,
@@ -34,5 +34,29 @@
   },
   "config": {
     "forge": "./forge.config.js"
+  },
+  "build": {
+    "appId": "com.astra463.astral",
+    "productName": "Astral",
+    "directories": {
+      "output": "dist"
+    },
+    "linux": {
+      "target": ["AppImage"],
+      "icon": "assets/tempLogo.png",
+      "category": "Development",
+      "executableName": "Astral",
+      "desktop": {
+        "entry": {
+          "Name": "Astral",
+          "Comment": "Fancy looking text and code editor",
+          "Type": "Application",
+          "Terminal": "true"
+        }
+      }
+    },
+    "appImage": {
+      "artifactName": "Astral.${ext}" 
+    }
   }
 }
