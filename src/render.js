@@ -90,7 +90,15 @@ require(['vs/editor/editor.main'], function() {
         
         // Stops Monaco from trying to "anticipate" every possible layout change
         //tldr: big perf changes
-        disableLayerHinting: true
+        disableLayerHinting: true,
+        
+        //Autosuggestion stuff
+        wordBasedSuggestions: "currentDocument",
+        quickSuggestions: {
+            other: true,
+            comments: false,
+            strings: true,
+        },
     });
 
     editorInstance.onDidChangeModelContent((e) => {
@@ -443,15 +451,35 @@ function updateStatusBar(path) {
     if(fileInfo) fileInfo.textContent = `Editing: ${fileName}`;
 
     const langMap = { 
-        'cpp': 'cpp', 'hpp': 'cpp', 'rs': 'rust', 'js': 'javascript', 
-        'ts': 'typescript', 'json': 'json', 'html': 'html', 'css': 'css',
-        'h': 'cpp', 'md': 'markdown'
+        // Systems & Game Dev
+        'cpp': 'cpp', 'hpp': 'cpp', 'h': 'cpp', 'c': 'c', 'cs': 'csharp', 
+        'rs': 'rust', 'go': 'go', 'java': 'java', 'kt': 'kotlin',
+        
+        // Web Development
+        'js': 'javascript', 'mjs': 'javascript', 'ts': 'typescript', 
+        'jsx': 'javascript', 'tsx': 'typescript',
+        'html': 'html', 'css': 'css', 'scss': 'scss', 'less': 'less',
+        'php': 'php',
+        
+        // Scripting & Data
+        'py': 'python', 'rb': 'ruby', 'sh': 'shell', 'bash': 'shell',
+        'ps1': 'powershell', 'lua': 'lua',
+        'sql': 'sql', 'json': 'json', 'yaml': 'yaml', 'yml': 'yaml',
+        'xml': 'xml', 'md': 'markdown', 'toml': 'toml',
+        
+        // Configs & Logic (Relevant for your classes!)
+        'tex': 'latex', 'latex': 'latex', 'bib': 'latex',
+        'dockerfile': 'dockerfile', 'makefile': 'makefile'
     };
 
     const detectedLang = langMap[ext] || 'plaintext';
 
     if (languageMode) {
-        const displayNames = { 'cpp': 'C++', 'rust': 'Rust', 'javascript': 'JavaScript' };
+        const displayNames = { 
+            'cpp': 'C++', 'rs': 'Rust', 'js': 'JavaScript', 'ts': 'TypeScript',
+            'py': 'Python', 'cs': 'C#', 'sh': 'Shell', 'md': 'Markdown',
+            'yml': 'YAML', 'json': 'JSON', 'tex': 'LaTeX'
+        };
         languageMode.textContent = displayNames[detectedLang] || detectedLang.toUpperCase();
     }
 
