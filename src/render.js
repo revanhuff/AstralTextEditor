@@ -240,38 +240,7 @@ async function loadFile() {
         
         handleFileSelection(fileData.path, fileData.content);
 
-        //Get the extension and file name
-        const fileName = fileData.path.split(/[\\/]/).pop(); // Works for both / and \ paths
-        const ext = fileName.split('.').pop().toLowerCase();
-        
-        //Update the Status Bar
-        const fileInfo = document.getElementById('file-info');
-        const languageMode = document.getElementById('language-mode');
-        
-        if (fileInfo) fileInfo.textContent = `Editing: ${fileName}`;
-        
-        //Automatic Language Detection
-        const langMap = { 
-            'cpp': 'cpp', 
-            'hpp': 'cpp', 
-            'rs': 'rust', 
-            'js': 'javascript', 
-            'ts': 'typescript',
-            'json': 'json',
-            'html': 'html',
-            'css': 'css'
-        };
-
-        const detectedLang = langMap[ext] || 'plaintext';
-        
-        if (languageMode) {
-            // Make the display look nicer (e.g., 'cpp' -> 'C++')
-            const displayNames = { 'cpp': 'C++', 'rust': 'Rust', 'javascript': 'JavaScript' };
-            languageMode.textContent = displayNames[detectedLang] || detectedLang.toUpperCase();
-        }
-
-        //Tell Monaco to switch highlighting
-        monaco.editor.setModelLanguage(editorInstance.getModel(), detectedLang);
+        updateStatusBar(fileData.path);
     }
 }
 
@@ -340,6 +309,8 @@ function switchTab(path) {
 
         //Focus to the editor so we can type right away without needing to click
         editorInstance.focus();
+
+        updateStatusBar(path);
     }
     updateTabUI();
 }
@@ -417,6 +388,7 @@ function closeTab(path) {
                 //If no other files, clear editor and tracker
                 editorInstance.setModel(null);
                 activeFilePath = null;
+                updateStatusBar(null);
             }
         }
 
@@ -446,10 +418,46 @@ async function restoreSession() {
     if (savedPaths && savedPaths.length > 0) {
         console.log(`Restoring ${savedPaths.length} tabs...`);
         
-        //Load each file
-        await Promise.all(savedPaths.map(path => loadFileFromPath(path)));
+        // Using a loop instead of Promise.all to ensure sequential UI updates
+        for (const path of savedPaths) {
+            await loadFileFromPath(path);
+        }
         
         //Switch to the last file opened to make it the focus
         updateTabUI();
+    }
+}
+
+function updateStatusBar(path) {
+    
+    //No file open
+    if(!path) {
+        if (fileInfo) fileInfo.textContent = "No file open";
+        if(languageMode) languageMode.textContent = "Plain Text";
+        return;
+    }
+
+    const fileName = path.split(/[\\/]/).pop();
+    const ext = fileName.split('.').pop().toLowerCase();
+
+    if(fileInfo) fileInfo.textContent = `Editing: ${fileName}`;
+
+    const langMap = { 
+        'cpp': 'cpp', 'hpp': 'cpp', 'rs': 'rust', 'js': 'javascript', 
+        'ts': 'typescript', 'json': 'json', 'html': 'html', 'css': 'css',
+        'h': 'cpp', 'md': 'markdown'
+    };
+
+    const detectedLang = langMap[ext] || 'plaintext';
+
+    if (languageMode) {
+        const displayNames = { 'cpp': 'C++', 'rust': 'Rust', 'javascript': 'JavaScript' };
+        languageMode.textContent = displayNames[detectedLang] || detectedLang.toUpperCase();
+    }
+
+    //Ensures that Monaco switches syntax highlighting (should be smart enough to do this by itself, more of a safeguard than anything)
+    const model = editorInstance.getModel();
+    if (model) {
+        monaco.editor.setModelLanguage(model, detectedLang);
     }
 }
