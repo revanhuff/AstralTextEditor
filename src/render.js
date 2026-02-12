@@ -342,11 +342,11 @@ function updateTabUI() {
         if (filePath === activeFilePath) tab.classList.add('active');
 
         //Add a dot if dirty
-        const statusDot = fileData.isDirty ? " ●" : "";
+        const statusDot = fileData.isDirty ? "● " : "";
 
         //Create the label (filename only, not entire path)
         const label = document.createElement('span');
-        label.textContent = filePath.split(/[\\/]/).pop() + statusDot; //
+        label.textContent =  statusDot + filePath.split(/[\\/]/).pop(); //
         
         // When clicking the label, switch to that tab
         label.onclick = () => {
