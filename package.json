@@ -51,7 +51,7 @@
           "Name": "Astral",
           "Comment": "Fancy looking text and code editor",
           "Type": "Application",
-          "Terminal": "true"
+          "Terminal": "false"
         }
       }
     },

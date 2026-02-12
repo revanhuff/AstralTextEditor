@@ -292,6 +292,9 @@ async function saveFile() {
 }
 
 function handleFileSelection(filePath, content) {
+    
+    saveCurrentState();
+    
     //Check if any tabs has this path already
     if(openFiles.has(filePath)) {
         switchTab(filePath);
@@ -306,7 +309,8 @@ function handleFileSelection(filePath, content) {
         //Store the model AND the dirty state in the Map
         openFiles.set(filePath, {
             model: newModel,
-            isDirty: false
+            isDirty: false,
+            viewState: null //Initialized with no saved state
         });
 
         //Move to the new model
@@ -321,10 +325,30 @@ function handleFileSelection(filePath, content) {
 }
 
 function switchTab(path) {
+
+    saveCurrentState();
+
     const fileData = openFiles.get(path);
     if(fileData) {
         editorInstance.setModel(fileData.model);
         activeFilePath = path;
+
+        //Restore the view state of the tab we're switching to
+        if(fileData.viewState) {
+            editorInstance.restoreViewState(fileData.viewState);
+        }
+
+        //Focus to the editor so we can type right away without needing to click
+        editorInstance.focus();
+    }
+    updateTabUI();
+}
+
+//Helper function for saving the state of monaco
+function saveCurrentState() {
+    if(activeFilePath && openFiles.has(activeFilePath)) {
+        const state = editorInstance.saveViewState();
+        openFiles.get(activeFilePath).viewState = state;
     }
 }
 
