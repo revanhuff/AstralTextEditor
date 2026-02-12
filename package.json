@@ -1,7 +1,7 @@
 {
   "name": "astral-text-editor",
   "productName": "Astral",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "description": "Fancy looking text and code editor",
   "main": "src/index.js",
   "private": true,

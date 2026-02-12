@@ -126,6 +126,7 @@ body {
   height: 30px;
   background-color: #1e1e2e;
   overflow-x: auto;
+  flex-shrink: 0;
 }
 
 .tab {

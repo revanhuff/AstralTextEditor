@@ -78,6 +78,10 @@ require(['vs/editor/editor.main'], function() {
         theme: 'catppuccin-mocha', // catppucin-mocha
         automaticLayout: true, // Handles resizing
 
+        minimap: {
+            enabled: false
+        },
+
         // PERFORMANCE FIXES:
         scrollBeyondLastLine: false,   // Reduces math for the scroll container
         renderWhitespace: 'none',      // Showing whitespace in long files is expensive
