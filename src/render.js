@@ -65,6 +65,22 @@ require(['vs/editor/editor.main'], function() {
         'editorLineNumber.activeForeground': '#cba6f7',
         'editor.selectionBackground': '#585b70',
         'editor.inactiveSelectionBackground': '#45475a',
+
+        // Extra UI Elements
+        'editorWidget.background': '#1e1e2e',
+        'editorWidget.border': '#45475a',
+        'editorSuggestWidget.background': '#1e1e2e',
+        'editorSuggestWidget.border': '#45475a',
+        'editorSuggestWidget.selectedBackground': '#313244',
+        'editorSuggestWidget.highlightForeground': '#cba6f7',
+        'list.hoverBackground': '#313244',
+        'list.activeSelectionBackground': '#313244',
+        'list.activeSelectionForeground': '#cba6f7',
+        'menu.background': '#1e1e2e',
+        'menu.foreground': '#cdd6f4',
+        'menu.selectionBackground': '#313244',
+        'menu.selectionForeground': '#cba6f7',
+        'menu.separatorBackground': '#45475a'
     }
 });
 

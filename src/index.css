@@ -155,6 +155,41 @@ body {
 }
 
 
+/* More monaco things */
+
+/*Suggestion Widget */
+.monaco-editor .suggest-widget {
+    background-color: #1e1e2e !important;
+    border: 1px solid #45475a !important;
+    color: #cdd6f4 !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5) !important;
+}
+
+/*Context menu (right click)*/
+.context-view.monaco-menu-container {
+    background-color: #1e1e2e !important;
+    color: #cdd6f4 !important;
+    border: 1px solid #45475a !important;
+    border-radius: 6px;
+}
+
+.monaco-menu .action-item.active {
+    background-color: #313244 !important; /* Surface0 highlight */
+    color: #cba6f7 !important; /* Mauve text */
+}
+
+/*Command Palette*/
+.monaco-editor .quick-input-widget {
+    background-color: #1e1e2e !important;
+    color: #cdd6f4 !important;
+    border: 1px solid #45475a !important;
+}
+
+.monaco-list-row.focused {
+    background-color: #313244 !important;
+}
+
+
 /*Shaking Animations*/
 .letter-shake {
     display: inline-block !important;
