@@ -79,6 +79,45 @@ require(['vs/editor/editor.main'], function() {
         automaticLayout: true // Handles resizing
     });
 
+    editorInstance.onDidChangeModelContent((e) => {
+        if (activeFilePath) {
+            const fileData = openFiles.get(activeFilePath);
+            if (fileData && !fileData.isDirty) {
+                fileData.isDirty = true;
+                updateTabUI();
+            }
+        }
+
+        const model = editorInstance.getModel();
+        if (!model || model.getValueLength() > 100000) return;
+
+        const lastChange = e.changes[0];
+        if (!lastChange || lastChange.text === "" || lastChange.text.length > 10) return;
+
+        const range = new monaco.Range(
+            lastChange.range.startLineNumber,
+            lastChange.range.startColumn,
+            lastChange.range.startLineNumber,
+            lastChange.range.startColumn + lastChange.text.length
+        );
+
+        const newDecorations = [{
+            range: range,
+            options: { 
+                inlineClassName: 'letter-shake',
+                stickiness: monaco.editor.TrackedRangeStickiness.NeverGripDefaultContext
+            }
+        }];
+
+        const currentDecorations = editorInstance.deltaDecorations([], newDecorations);
+
+        setTimeout(() => {
+            if (editorInstance && !editorInstance._isDisposed) {
+                editorInstance.deltaDecorations(currentDecorations, []);
+            }
+        }, 150);
+    });
+
     if (typeof initEffects === 'function') {
         initEffects(editorInstance);
     }
@@ -209,20 +248,17 @@ async function loadFile() {
 }
 
 async function saveFile() {
-    if (!editorInstance) return;
+    if (!editorInstance || !activeFilePath) return;
     const textToSave = editorInstance.getValue();
 
-    if (activeFilePath) {
-        const success = await window.electronAPI.saveFile(activeFilePath, textToSave);
-        if (success) {
-            console.log('Saved silently.');
-        }
-    } else {
-        const result = await window.electronAPI.saveFileAs(textToSave);
-        if (result && result.filePath) {
-            activeFilePath = result.filePath;
-            openFiles.set(activeFilePath, editorInstance.getModel());
-            updateTabUI();
+    const success = await window.electronAPI.saveFile(activeFilePath, textToSave);
+    
+    if (success) {
+        // Mark as clean
+        const fileData = openFiles.get(activeFilePath);
+        if (fileData) {
+            fileData.isDirty = false;
+            updateTabUI(); // Remove the dot
         }
     }
 }
@@ -239,8 +275,11 @@ function handleFileSelection(filePath, content) {
             monaco.Uri.file(filePath)
         );
 
-        //Save it into the map
-        openFiles.set(filePath, newModel);
+        //Store the model AND the dirty state in the Map
+        openFiles.set(filePath, {
+            model: newModel,
+            isDirty: false
+        });
 
         //Move to the new model
         editorInstance.setModel(newModel);
@@ -254,9 +293,9 @@ function handleFileSelection(filePath, content) {
 }
 
 function switchTab(path) {
-    const targetModel = openFiles.get(path);
-    if(targetModel) {
-        editorInstance.setModel(targetModel);
+    const fileData = openFiles.get(path);
+    if(fileData) {
+        editorInstance.setModel(fileData.model);
         activeFilePath = path;
     }
 }
@@ -268,15 +307,18 @@ function updateTabUI() {
     tabBar.innerHTML = "";
 
     //Loop through the map for every open tab
-    openFiles.forEach((model, filePath) => {
+    openFiles.forEach((fileData, filePath) => {
         // Create the main tab container
         const tab = document.createElement('div');
         tab.classList.add('tab');
         if (filePath === activeFilePath) tab.classList.add('active');
 
+        //Add a dot if dirty
+        const statusDot = fileData.isDirty ? " ●" : "";
+
         //Create the label (filename only, not entire path)
         const label = document.createElement('span');
-        label.textContent = filePath.split(/[\\/]/).pop(); //
+        label.textContent = filePath.split(/[\\/]/).pop() + statusDot; //
         
         // When clicking the label, switch to that tab
         label.onclick = () => {
@@ -304,11 +346,11 @@ function updateTabUI() {
 
 function closeTab(path) {
     //Get the model from the Map
-    const model = openFiles.get(path);
+    const fileData = openFiles.get(path);
 
-    if(model) {
+    if(fileData) {
         //Get rid of the model then delete it from the Map
-        model.dispose();
+        fileData.model.dispose();
         openFiles.delete(path);
 
         //What to show next
@@ -356,8 +398,6 @@ async function restoreSession() {
         await Promise.all(savedPaths.map(path => loadFileFromPath(path)));
         
         //Switch to the last file opened to make it the focus
-        //const lastPath = savedPaths[savedPaths.length - 1];
-        //switchTab(lastPath);
         updateTabUI();
     }
 }

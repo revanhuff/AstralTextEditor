@@ -1,6 +1,6 @@
 {
-  "name": "Astral Text Editor",
-  "productName": "Astral-Text-Editor",
+  "name": "astral-text-editor",
+  "productName": "Astral",
   "version": "0.0.1",
   "description": "Fancy looking text and code editor",
   "main": "src/index.js",
@@ -22,13 +22,50 @@
   },
   "devDependencies": {
     "@electron-forge/cli": "^7.11.1",
-    "@electron-forge/maker-deb": "^7.11.1",
-    "@electron-forge/maker-rpm": "^7.11.1",
-    "@electron-forge/maker-squirrel": "^7.11.1",
+    "@electron-forge/maker-flatpak": "^7.11.1",
     "@electron-forge/maker-zip": "^7.11.1",
     "@electron-forge/plugin-auto-unpack-natives": "^7.11.1",
     "@electron-forge/plugin-fuses": "^7.11.1",
     "@electron/fuses": "^1.8.0",
     "electron": "40.2.1"
+  },
+  "config": {
+    "forge": {
+      "packagerConfig": {
+        "asar": true,
+        "executableName": "Astral"
+      },
+      "makers": [
+        {
+          "name": "@electron-forge/maker-flatpak",
+          "config": {
+            "options": {
+              "id": "com.astra463.astral",
+              "bin": "Astral",
+              "categories": [
+                "Development",
+                "TextEditor"
+              ],
+              "base": "org.electronjs.Electron2.BaseApp",
+              "baseVersion": "23.08",
+              "finishArgs": [
+                "--share=ipc",
+                "--socket=x11",
+                "--socket=wayland",
+                "--device=dri",
+                "--share=network",
+                "--filesystem=home"
+              ]
+            }
+          }
+        },
+        {
+          "name": "@electron-forge/maker-zip",
+          "platforms": [
+            "linux"
+          ]
+        }
+      ]
+    }
   }
 }
