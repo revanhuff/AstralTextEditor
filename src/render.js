@@ -140,8 +140,19 @@ require(['vs/editor/editor.main'], function() {
     let characterDecorations = [];
 
     editorInstance.onDidChangeModelContent((e) => {
+        if (activeFilePath) {
+            const fileData = openFiles.get(activeFilePath);
+            if (fileData && !fileData.isDirty) {
+                fileData.isDirty = true;
+                updateTabUI();
+            }
+        }
+
+        const model = editorInstance.getModel();
+        if (!model || model.getValueLength() > 50000) return;
+
         const lastChange = e.changes[0];
-        if (!lastChange || lastChange.text === "") return; // Ignore deletions
+        if (!lastChange || lastChange.text === "" || lastChange.text.length > 5) return; // Ignore deletions
 
         const range = new monaco.Range(
             lastChange.range.startLineNumber,
@@ -155,7 +166,8 @@ require(['vs/editor/editor.main'], function() {
             {
                 range: range,
                 options: {
-                    inlineClassName: 'letter-shake'
+                    inlineClassName: 'letter-shake',
+                    stickiness: monaco.editor.TrackedRangeStickiness.NeverGripDefaultContext
                 }
             }
         ];
@@ -165,8 +177,10 @@ require(['vs/editor/editor.main'], function() {
 
         //Remove animation class once its done for performance
         setTimeout(() => {
-            editorInstance.deltaDecorations(addedDecorations, []);
-        }, 150);
+            if (editorInstance && !editorInstance._isDisposed) {
+                editorInstance.deltaDecorations(addedDecorations, []);
+            }
+        }, 100);
     });
 
     //Save hotkey
