@@ -207,46 +207,34 @@ require(['vs/editor/editor.main'], function() {
         }, 100);
     });
 
-    //Save hotkey
-    editorInstance.addAction({
-        id: 'save-file-hotkey',
-        label: 'Save File',
-        keybindings: [
-            monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS
-        ],
-        precondition: null,
-        keybindingContext: null,
-        contextMenuGroupId: 'navigation',
-        contextMenuOrder: 1.5,
-        run: function(ed) {
-            console.log("Ctrl+S pressed! Saving");
-            saveFile();
-            return null;
-        }
-    })
-
-    //Load file hotkey
-    editorInstance.addAction({
-        id: 'load-file-hotkey',
-        label: 'Load File',
-        keybindings: [
-            monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyO
-        ],
-        precondition: null,
-        keybindingContext: null,
-        contextMenuGroupId: 'navigation',
-        contextMenuOrder: 1.5,
-        run: function(ed) {
-            console.log("Ctrl+O pressed! Opening File:");
-            loadFile();
-            return null;
-        }
-    })
-
     // Start the restore sequence after Monaco is ready
     // (Make sure your monaco loader calls this!)
     restoreSession();
 });
+
+// Global Hotkeys
+window.addEventListener('keydown', (e) => {
+    const isCtrl = e.ctrlKey || e.metaKey;
+
+    if (isCtrl) {
+        switch (e.key.toLowerCase()) {
+            case 's':
+                e.preventDefault();
+                saveFile();
+                break;
+            case 'o':
+                e.preventDefault();
+                loadFile();
+                break;
+            case 'w':
+                e.preventDefault();
+                if (activeFilePath) {
+                    closeTab(activeFilePath);
+                }
+                break;
+        }
+    }
+}, true);
 
 
 loadFileBtn.onclick = loadFile;
