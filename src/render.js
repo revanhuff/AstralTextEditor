@@ -232,6 +232,10 @@ window.addEventListener('keydown', (e) => {
                     closeTab(activeFilePath);
                 }
                 break;
+            case 't':
+                e.preventDefault();
+                toggleTerminal();
+                break;
         }
     }
 }, true);
@@ -493,3 +497,19 @@ function updateStatusBar(path) {
         monaco.editor.setModelLanguage(model, detectedLang);
     }
 }
+
+function toggleTerminal() {
+    const terminal = document.getElementById('terminal-area');
+    
+    terminal.classList.toggle('hidden');
+
+    //Let monaco know the space has changed
+    if(editorInstance) {
+        setTimeout(() => {
+            editorInstance.layout();
+        }, 10);
+    }
+
+}
+
+

@@ -12,8 +12,8 @@ if (require('electron-squirrel-startup')) {
 const createWindow = () => {
   // Create the browser window.
   const mainWindow = new BrowserWindow({
-    width: 1200,
-    height: 800,
+    width: 1920,
+    height: 1080,
     icon: path.join(__dirname, '../assets/tempLogo.png'),
     frame:false,
     title: 'Astral',
