@@ -22,8 +22,8 @@ const createWindow = () => {
 
   //load the previous window state
   let mainWindowState = windowStateKeeper({
-    defaultWidth: Math.floor(width * 0.8),
-    defaultHeight: Math.floor(height * 0.8)
+    defaultWidth: Math.floor(width),
+    defaultHeight: Math.floor(height)
   });
 
 

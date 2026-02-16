@@ -10,7 +10,9 @@
 - [ ] Ability to open folder on file tree
 - [ ] Monaco ability to see changes on left next to lines
 - [x] Change color scheme of monaco's ctrl f and intellisense to match.
-- [] Electron Window State
-- [] ability to switch tabs through hotkeys
-- [] close tab through hotkeys
+- [x] Electron Window State
+- [x] ability to switch tabs through hotkeys
+- [x] close tab through hotkeys
 - [] drag to reorder tabs
+- [] vim keybindings support??
+- [] If file is modified outside of astral (like codex or something like that), the file updates within the monaco editor

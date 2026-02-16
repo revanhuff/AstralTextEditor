@@ -95,7 +95,7 @@ require(['vs/editor/editor.main'], function() {
         automaticLayout: true, // Handles resizing
 
         minimap: {
-            enabled: false
+            enabled: true
         },
 
         // PERFORMANCE FIXES:
@@ -210,11 +210,13 @@ require(['vs/editor/editor.main'], function() {
     // Start the restore sequence after Monaco is ready
     // (Make sure your monaco loader calls this!)
     restoreSession();
+
 });
 
 // Global Hotkeys
 window.addEventListener('keydown', (e) => {
     const isCtrl = e.ctrlKey || e.metaKey;
+    const isAlt = e.altKey;
 
     if (isCtrl) {
         switch (e.key.toLowerCase()) {
@@ -237,8 +239,40 @@ window.addEventListener('keydown', (e) => {
                 toggleTerminal();
                 break;
         }
+
+        //Ctrl + Alt
+        if(isAlt) {
+            switch (e.key.toLowerCase()) {
+                case 'arrowleft':
+                    e.preventDefault();
+                    nextTab('left');
+                    break;
+                case 'arrowright':
+                    e.preventDefault();
+                    nextTab('right');
+                    break;
+            }
+        }
     }
 }, true);
+
+//Scroll wheel
+window.addEventListener('wheel', (e) => {
+    // Only trigger if Ctrl is held
+    if (e.ctrlKey) {
+        // Prevent Monaco from scrolling the text
+        e.preventDefault();
+        e.stopImmediatePropagation();
+
+        if (e.deltaY < 0) {
+            // Scroll Up
+            nextTab('left');
+        } else if (e.deltaY > 0) {
+            // Scroll Down
+            nextTab('right');
+        }
+    }
+}, { passive: false, capture: true });
 
 
 loadFileBtn.onclick = loadFile;
@@ -601,3 +635,22 @@ window.addEventListener('mouseup', () => {
         document.body.style.userSelect = 'auto';
     }
 });
+
+//Being able to switch tabs via keyboard shortcuts
+function nextTab(dir) {
+    const fileKeys = Array.from(openFiles.keys());
+
+    if (fileKeys.length <=1) return; //Can't move if theres only one file
+
+    const current = fileKeys.indexOf(activeFilePath);
+
+    let newIndex;
+    //Note: mod is used to ensure that the index wraps around
+    if (dir == 'right') {
+        newIndex = (current + 1) % fileKeys.length;
+    } else {
+        newIndex = (current - 1 + fileKeys.length) % fileKeys.length;
+    }
+
+    switchTab(fileKeys[newIndex]);
+}
