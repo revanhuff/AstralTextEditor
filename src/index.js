@@ -3,15 +3,20 @@ const path = require('node:path');
 const fs = require('fs').promises;
 const Store = require('electron-store');
 const store = new (Store.default || Store)();
+const os = require('os');
+const pty = require('node-pty');
 
 // Handle creating/removing shortcuts on Windows when installing/uninstalling.
 if (require('electron-squirrel-startup')) {
   app.quit();
 }
 
+let ptyProcess;
+let mainWindow;
+
 const createWindow = () => {
   // Create the browser window.
-  const mainWindow = new BrowserWindow({
+  mainWindow = new BrowserWindow({
     width: 1920,
     height: 1080,
     icon: path.join(__dirname, '../assets/tempLogo.png'),
@@ -53,6 +58,14 @@ const createWindow = () => {
 
   ipcMain.on('window-close', () => {
       if (mainWindow) mainWindow.close();
+  });
+
+  mainWindow.on('closed', () => {
+    if (ptyProcess) {
+      ptyProcess.kill();
+      ptyProcess = null;
+    }
+    mainWindow = null;
   });
 };
 
@@ -155,4 +168,38 @@ ipcMain.handle('file:readFromPath', async (event, filePath) => {
         console.error("Failed to read file for session restore:", err);
         return null; // File couldn't be opened
     }
+});
+
+// Handle pty spawn request from renderer
+ipcMain.on('pty-spawn', () => {
+  if (ptyProcess) return;
+
+  const shell = process.env[os.platform() === 'win32' ? 'COMSPEC' : 'SHELL'] || 'bash';
+  ptyProcess = pty.spawn(shell, [], {
+    name: 'xterm-256color',
+    cols: 80,
+    rows: 30,
+    cwd: process.env.HOME || process.env.USERPROFILE,
+    env: process.env
+  });
+
+  ptyProcess.onData(data => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('pty-data', data);
+    }
+  });
+});
+
+// Handle pty input from renderer
+ipcMain.on('pty-write', (_, data) => {
+  if (ptyProcess) {
+    ptyProcess.write(data);
+  }
+});
+
+// Handle resize from renderer
+ipcMain.on('pty-resize', (_, { cols, rows }) => {
+  if (ptyProcess) {
+    ptyProcess.resize(cols, rows);
+  }
 });
