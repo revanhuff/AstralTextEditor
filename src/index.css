@@ -172,14 +172,26 @@ body {
 
 #terminal-area {
   height: 400px;
-  min-height:50px;
+  min-height: 0;
   width: 100%;
   flex-shrink: 0;
+  overflow: hidden;
+  transition: height 0.3s cubic-bezier(0.25, 1, 0.5, 1);
   /*border-top: 1px solid #6c7086;*/
 }
 
-#terminal-area.hidden, #terminal-resizer.hidden {
+#terminal-area.collapsed {
+  height: 0px !important;
+  min-height: 0 !important;
+  border-top-color: transparent;
+}
+
+#terminal-resizer.collapsed {
   display: none;
+}
+
+#terminal-area.no-transition {
+  transition: none !important;
 }
 
 /*Terminal*/

@@ -26,6 +26,9 @@ window.addEventListener('DOMContentLoaded', () => {
     }
   });
 
+  //Allows us to focus the window
+  window.xtermInstance = xterm;
+
   fitAddon = new FitAddon();
   xterm.loadAddon(fitAddon);
 

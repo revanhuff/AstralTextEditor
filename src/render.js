@@ -498,12 +498,41 @@ function updateStatusBar(path) {
     }
 }
 
+let lastHeight = 400;
 function toggleTerminal() {
     const terminal = document.getElementById('terminal-area');
     const resizer = document.getElementById('terminal-resizer');
-    
-    terminal.classList.toggle('hidden');
-    if (resizer) resizer.classList.toggle('hidden');
+
+    const isCollapsing = !terminal.classList.contains('collapsed');
+
+    //Transition animation stuff
+    if(isCollapsing) {
+        lastHeight = terminal.offsetHeight;
+        terminal.classList.add('collapsed');
+        if (resizer) resizer.classList.add('collapsed');
+    } else {
+        //Should go back to the height it was last at
+        terminal.style.height = `${lastHeight}px`;
+        terminal.classList.remove('collapsed');
+        if (resizer) resizer.classList.remove('collapsed');
+    }
+
+    //Monaco animation
+    const animInterval = setInterval(() => {
+        if (editorInstance) editorInstance.layout();
+    }, 16); // ~60fps
+
+    setTimeout(() => {
+        clearInterval(animInterval);
+        if (typeof window.fitTerminal == 'function') window.fitTerminal();
+
+        //Focus switching
+        if(isCollapsing) {
+            if(editorInstance) editorInstance.focus();
+        } else {
+            if (window.xtermInstance) window.xtermInstance.focus();
+        }
+    }, 350);
 
     //Let monaco know the space has changed
     if(editorInstance) {
@@ -513,7 +542,7 @@ function toggleTerminal() {
     }
 
     //If its not hidden, call the terminal fit function
-    if(!terminal.classList.contains('hidden') && typeof window.fitTerminal == 'function') {
+    if(!terminal.classList.contains('collapsed') && typeof window.fitTerminal == 'function') {
         setTimeout(() => {
             window.fitTerminal();
         }, 50);
@@ -525,10 +554,12 @@ function toggleTerminal() {
 const terminalResizer = document.getElementById('terminal-resizer');
 const terminalArea = document.getElementById('terminal-area');
 let isResizingTerminal = false;
+let animationFrameId = null;
 
 if (terminalResizer) {
     terminalResizer.addEventListener('mousedown', (e) => {
         isResizingTerminal = true;
+        terminalArea.classList.add('no-transition'); // Kill the animation for the drag
         document.body.style.cursor = 'ns-resize';
         document.body.style.userSelect = 'none';
     });
@@ -543,15 +574,21 @@ window.addEventListener('mousemove', (e) => {
     // Constrain the height so it doesn't break the UI
     if (newHeight > 50 && newHeight < window.innerHeight * 0.8) {
         terminalArea.style.height = `${newHeight}px`;
+        lastHeight = newHeight;
 
-        // Update Monaco layout in real-time
-        if (editorInstance) {
-            editorInstance.layout();
-        }
+        if (!animationFrameId) {
+            animationFrameId = window.requestAnimationFrame(() => {
+                // Update Monaco layout in real-time
+                if (editorInstance) {
+                    editorInstance.layout();
+                }
 
-        // Trigger the terminal's internal fit if it exists
-        if (typeof window.fitTerminal == 'function') {
-            window.fitTerminal();
+                // Trigger the terminal's internal fit if it exists
+                if (typeof window.fitTerminal == 'function') {
+                    window.fitTerminal();
+                }
+                animationFrameId = null;
+            });
         }
     }
 });
@@ -559,6 +596,7 @@ window.addEventListener('mousemove', (e) => {
 window.addEventListener('mouseup', () => {
     if (isResizingTerminal) {
         isResizingTerminal = false;
+        terminalArea.classList.remove('no-transition'); // Re-enable for Ctrl+T
         document.body.style.cursor = 'default';
         document.body.style.userSelect = 'auto';
     }
