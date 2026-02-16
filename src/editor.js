@@ -8,15 +8,6 @@
 //const amdLoader = require('../node_modules/monaco-editor/min/vs/loader.js');
 //const amdRequire = amdLoader.require;
 
-const loadFileBtn = document.getElementById('openFile');
-const saveFileBtn = document.getElementById('saveFile');
-
-
-//Converts system file path to a path that monaco is able to use.
-/*function uriFromPath(_path) {
-    return url.pathToFileURL(path.resolve(_path)).href;
-}*/
-
 //looks in the node_modules folder relative to where this script is running.
 require.config({
     paths: { 'vs': '../node_modules/monaco-editor/min/vs' }
@@ -69,7 +60,7 @@ require(['vs/editor/editor.main'], function() {
     }
 });
 
-    editorInstance = monaco.editor.create(document.getElementById('editor'), {
+    let editorInstance = monaco.editor.create(document.getElementById('editor'), {
         value: '// Begin typing:', 
         language: 'plaintext',
         fontFamily: '"JetBrains Mono", "Fira Code", monospace',
@@ -105,11 +96,11 @@ require(['vs/editor/editor.main'], function() {
     window.editorInstance = editorInstance;
 
     editorInstance.onDidChangeModelContent((e) => {
-        if (activeFilePath) {
-            const fileData = openFiles.get(activeFilePath);
+        if (window.activeFilePath) {
+            const fileData = window.openFiles.get(window.activeFilePath);
             if (fileData && !fileData.isDirty) {
                 fileData.isDirty = true;
-                updateTabUI();
+                if (window.updateTabUI) window.updateTabUI();
             }
         }
 
@@ -151,11 +142,11 @@ require(['vs/editor/editor.main'], function() {
     let characterDecorations = [];
 
     editorInstance.onDidChangeModelContent((e) => {
-        if (activeFilePath) {
-            const fileData = openFiles.get(activeFilePath);
+        if (window.activeFilePath) {
+            const fileData = window.openFiles.get(window.activeFilePath);
             if (fileData && !fileData.isDirty) {
                 fileData.isDirty = true;
-                updateTabUI();
+                if (window.updateTabUI) window.updateTabUI();
             }
         }
 
@@ -196,7 +187,7 @@ require(['vs/editor/editor.main'], function() {
 
     // Start the restore sequence after Monaco is ready
     // (Make sure your monaco loader calls this!)
-    restoreSession();
+    if (window.restoreSession) window.restoreSession();
 
 });
 
@@ -209,21 +200,21 @@ window.addEventListener('keydown', (e) => {
         switch (e.key.toLowerCase()) {
             case 's':
                 e.preventDefault();
-                saveFile();
+                if (window.saveFile) window.saveFile();
                 break;
             case 'o':
                 e.preventDefault();
-                loadFile();
+                if (window.loadFile) window.loadFile();
                 break;
             case 'w':
                 e.preventDefault();
-                if (activeFilePath) {
-                    closeTab(activeFilePath);
+                if (window.activeFilePath && window.closeTab) {
+                    window.closeTab(window.activeFilePath);
                 }
                 break;
             case 't':
                 e.preventDefault();
-                toggleTerminal();
+                if (window.toggleTerminal) window.toggleTerminal();
                 break;
         }
 
@@ -232,16 +223,17 @@ window.addEventListener('keydown', (e) => {
             switch (e.key.toLowerCase()) {
                 case 'arrowleft':
                     e.preventDefault();
-                    nextTab('left');
+                    if (window.nextTab) window.nextTab('left');
                     break;
                 case 'arrowright':
                     e.preventDefault();
-                    nextTab('right');
+                    if (window.nextTab) window.nextTab('right');
                     break;
             }
         }
     }
 }, true);
+
 
 //Scroll wheel
 window.addEventListener('wheel', (e) => {
@@ -253,215 +245,10 @@ window.addEventListener('wheel', (e) => {
 
         if (e.deltaY < 0) {
             // Scroll Up
-            nextTab('left');
+            if (window.nextTab) window.nextTab('left');
         } else if (e.deltaY > 0) {
             // Scroll Down
-            nextTab('right');
+            if (window.nextTab) window.nextTab('right');
         }
     }
 }, { passive: false, capture: true });
-
-
-loadFileBtn.onclick = loadFile;
-saveFileBtn.onclick = saveFile;
-
-
-async function loadFile() {
-    console.log('Opening file:');
-    
-    // Invoke the main process to open the dialog
-    const fileData = await window.electronAPI.openFileDialog();
-
-    //Only run if the user actually picked a file
-    if (fileData && editorInstance) {     
-        
-        handleFileSelection(fileData.path, fileData.content);
-
-        updateStatusBar(fileData.path);
-    }
-}
-
-async function saveFile() {
-    if (!editorInstance || !window.activeFilePath) return;
-    const textToSave = editorInstance.getValue();
-
-    const success = await window.electronAPI.saveFile(window.activeFilePath, textToSave);
-    
-    if (success) {
-        // Mark as clean
-        const fileData = window.openFiles.get(window.activeFilePath);
-        if (fileData) {
-            fileData.isDirty = false;
-            updateTabUI(); // Remove the dot
-        }
-    }
-}
-
-function handleFileSelection(filePath, content) {
-    
-    saveCurrentState();
-    
-    //Check if any tabs has this path already
-    if(openFiles.has(filePath)) {
-        switchTab(filePath);
-    } else {
-        //Create a new model for the path
-        const newModel = monaco.editor.createModel(
-            content,
-            undefined,
-            monaco.Uri.file(filePath)
-        );
-
-        //Store the model AND the dirty state in the Map
-        openFiles.set(filePath, {
-            model: newModel,
-            isDirty: false,
-            viewState: null //Initialized with no saved state
-        });
-
-        //Move to the new model
-        editorInstance.setModel(newModel);
-        window.activeFilePath = filePath;
-    }
-    //Update the UI to create the tab
-    updateTabUI();
-
-    //Update the electron-store
-    window.electronAPI.saveSession(Array.from(openFiles.keys()));
-}
-
-
-
-async function loadFileFromPath(path) {
-    //Call main process to read the file data
-    const fileData = await window.electronAPI.readFilePath(path);
-
-    if(fileData) {
-        handleFileSelection(fileData.path, fileData.content);
-    } else {
-        console.error("Could not restore file:", path);
-    }
-}
-
-async function restoreSession() {
-    // Get the list of saved paths from electron-store
-    const savedPaths = await window.electronAPI.getSession();
-
-    if (savedPaths && savedPaths.length > 0) {
-        console.log(`Restoring ${savedPaths.length} tabs...`);
-        
-        // Using a loop instead of Promise.all to ensure sequential UI updates
-        for (const path of savedPaths) {
-            await loadFileFromPath(path);
-        }
-        
-        //Switch to the last file opened to make it the focus
-        updateTabUI();
-    }
-}
-
-
-
-let lastHeight = 400;
-function toggleTerminal() {
-    const terminal = document.getElementById('terminal-area');
-    const resizer = document.getElementById('terminal-resizer');
-
-    const isCollapsing = !terminal.classList.contains('collapsed');
-
-    //Transition animation stuff
-    if(isCollapsing) {
-        lastHeight = terminal.offsetHeight;
-        terminal.classList.add('collapsed');
-        if (resizer) resizer.classList.add('collapsed');
-    } else {
-        //Should go back to the height it was last at
-        terminal.style.height = `${lastHeight}px`;
-        terminal.classList.remove('collapsed');
-        if (resizer) resizer.classList.remove('collapsed');
-    }
-
-    //Monaco animation
-    const animInterval = setInterval(() => {
-        if (editorInstance) editorInstance.layout();
-    }, 16); // ~60fps
-
-    setTimeout(() => {
-        clearInterval(animInterval);
-        if (typeof window.fitTerminal == 'function') window.fitTerminal();
-
-        //Focus switching
-        if(isCollapsing) {
-            if(editorInstance) editorInstance.focus();
-        } else {
-            if (window.xtermInstance) window.xtermInstance.focus();
-        }
-    }, 350);
-
-    //Let monaco know the space has changed
-    if(editorInstance) {
-        setTimeout(() => {
-            editorInstance.layout();
-        }, 10);
-    }
-
-    //If its not hidden, call the terminal fit function
-    if(!terminal.classList.contains('collapsed') && typeof window.fitTerminal == 'function') {
-        setTimeout(() => {
-            window.fitTerminal();
-        }, 50);
-    }
-
-}
-
-// TERMINAL RESIZING
-const terminalResizer = document.getElementById('terminal-resizer');
-const terminalArea = document.getElementById('terminal-area');
-let isResizingTerminal = false;
-let animationFrameId = null;
-
-if (terminalResizer) {
-    terminalResizer.addEventListener('mousedown', (e) => {
-        isResizingTerminal = true;
-        terminalArea.classList.add('no-transition'); // Kill the animation for the drag
-        document.body.style.cursor = 'ns-resize';
-        document.body.style.userSelect = 'none';
-    });
-}
-
-window.addEventListener('mousemove', (e) => {
-    if (!isResizingTerminal) return;
-
-    // Calculate height based on mouse position relative to the bottom status bar
-    const newHeight = window.innerHeight - e.clientY - 25;
-
-    // Constrain the height so it doesn't break the UI
-    if (newHeight > 50 && newHeight < window.innerHeight * 0.8) {
-        terminalArea.style.height = `${newHeight}px`;
-        lastHeight = newHeight;
-
-        if (!animationFrameId) {
-            animationFrameId = window.requestAnimationFrame(() => {
-                // Update Monaco layout in real-time
-                if (editorInstance) {
-                    editorInstance.layout();
-                }
-
-                // Trigger the terminal's internal fit if it exists
-                if (typeof window.fitTerminal == 'function') {
-                    window.fitTerminal();
-                }
-                animationFrameId = null;
-            });
-        }
-    }
-});
-
-window.addEventListener('mouseup', () => {
-    if (isResizingTerminal) {
-        isResizingTerminal = false;
-        terminalArea.classList.remove('no-transition'); // Re-enable for Ctrl+T
-        document.body.style.cursor = 'default';
-        document.body.style.userSelect = 'auto';
-    }
-});

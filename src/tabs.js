@@ -2,6 +2,67 @@
 window.openFiles = new Map();
 window.activeFilePath = null;
 
+async function loadFile() {
+    console.log('Opening file:');
+    
+    // Invoke the main process to open the dialog
+    const fileData = await window.electronAPI.openFileDialog();
+
+    //Only run if the user actually picked a file
+    if (fileData && window.editorInstance) {     
+        handleFileSelection(fileData.path, fileData.content);
+        if (window.updateStatusBar) window.updateStatusBar(fileData.path);
+    }
+}
+
+async function saveFile() {
+    if (!window.editorInstance || !window.activeFilePath) return;
+    const textToSave = window.editorInstance.getValue();
+
+    const success = await window.electronAPI.saveFile(window.activeFilePath, textToSave);
+    
+    if (success) {
+        // Mark as clean
+        const fileData = window.openFiles.get(window.activeFilePath);
+        if (fileData) {
+            fileData.isDirty = false;
+            updateTabUI(); // Remove the dot
+        }
+    }
+}
+
+function handleFileSelection(filePath, content) {
+    saveCurrentState();
+    
+    //Check if any tabs has this path already
+    if(window.openFiles.has(filePath)) {
+        switchTab(filePath);
+    } else {
+        //Create a new model for the path
+        const newModel = monaco.editor.createModel(
+            content,
+            undefined,
+            monaco.Uri.file(filePath)
+        );
+
+        //Store the model AND the dirty state in the Map
+        window.openFiles.set(filePath, {
+            model: newModel,
+            isDirty: false,
+            viewState: null //Initialized with no saved state
+        });
+
+        //Move to the new model
+        window.editorInstance.setModel(newModel);
+        window.activeFilePath = filePath;
+    }
+    //Update the UI to create the tab
+    updateTabUI();
+
+    //Update the electron-store
+    window.electronAPI.saveSession(Array.from(window.openFiles.keys()));
+}
+
 function updateTabUI() {
     const tabBar = document.getElementById('tab-bar');
 
@@ -13,7 +74,7 @@ function updateTabUI() {
         // Create the main tab container
         const tab = document.createElement('div');
         tab.classList.add('tab');
-        if (filePath == activeFilePath) tab.classList.add('active');
+        if (filePath == window.activeFilePath) tab.classList.add('active');
 
         //Add a dot if dirty
         const statusDot = fileData.isDirty ? "● " : "";
@@ -63,7 +124,7 @@ function switchTab(path) {
         //Focus to the editor so we can type right away without needing to click
         window.editorInstance.focus();
 
-        if(window.updateStatusBar) updateStatusBar(path);
+        if(window.updateStatusBar) window.updateStatusBar(path);
     }
     updateTabUI();
 }
@@ -109,6 +170,34 @@ function closeTab(path) {
     }
 }
 
+async function loadFileFromPath(path) {
+    //Call main process to read the file data
+    const fileData = await window.electronAPI.readFilePath(path);
+
+    if(fileData) {
+        handleFileSelection(fileData.path, fileData.content);
+    } else {
+        console.error("Could not restore file:", path);
+    }
+}
+
+async function restoreSession() {
+    // Get the list of saved paths from electron-store
+    const savedPaths = await window.electronAPI.getSession();
+
+    if (savedPaths && savedPaths.length > 0) {
+        console.log(`Restoring ${savedPaths.length} tabs...`);
+        
+        // Using a loop instead of Promise.all to ensure sequential UI updates
+        for (const path of savedPaths) {
+            await loadFileFromPath(path);
+        }
+        
+        //Switch to the last file opened to make it the focus
+        updateTabUI();
+    }
+}
+
 //Being able to switch tabs via keyboard shortcuts
 function nextTab(dir) {
     const fileKeys = Array.from(window.openFiles.keys());
@@ -133,3 +222,7 @@ window.switchTab = switchTab;
 window.saveCurrentState = saveCurrentState;
 window.closeTab = closeTab;
 window.nextTab = nextTab;
+window.loadFile = loadFile;
+window.saveFile = saveFile;
+window.handleFileSelection = handleFileSelection;
+window.restoreSession = restoreSession;

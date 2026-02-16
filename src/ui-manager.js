@@ -3,6 +3,13 @@ document.getElementById('min-btn').onclick = () => window.electronAPI.minimize()
 document.getElementById('max-btn').onclick = () => window.electronAPI.maximize();
 document.getElementById('close-btn').onclick = () => window.electronAPI.close();
 
+// File buttons
+document.getElementById('openFile').onclick = () => {
+    if (window.loadFile) window.loadFile();
+};
+document.getElementById('saveFile').onclick = () => {
+    if (window.saveFile) window.saveFile();
+};
 
 //Status bar updates
 function updateStatusBar(path) {
