@@ -1,4 +1,5 @@
-const { app, BrowserWindow, ipcMain, dialog, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, Menu, screen } = require('electron');
+const windowStateKeeper = require('electron-window-state');
 const path = require('node:path');
 const fs = require('fs').promises;
 const Store = require('electron-store');
@@ -15,10 +16,23 @@ let ptyProcess;
 let mainWindow;
 
 const createWindow = () => {
+
+  const primaryDisplay = screen.getPrimaryDisplay()
+  const { width, height } = primaryDisplay.workAreaSize
+
+  //load the previous window state
+  let mainWindowState = windowStateKeeper({
+    defaultWidth: Math.floor(width * 0.8),
+    defaultHeight: Math.floor(height * 0.8)
+  });
+
+
   // Create the browser window.
   mainWindow = new BrowserWindow({
-    width: 1920,
-    height: 1080,
+    x: mainWindowState.x,
+    y: mainWindowState.y,
+    width: mainWindowState.width,
+    height: mainWindowState.height,
     icon: path.join(__dirname, '../assets/tempLogo.png'),
     frame:false,
     title: 'Astral',
@@ -33,6 +47,8 @@ const createWindow = () => {
   if (process.platform == 'linux') {
       app.setName('Astral');
   }
+
+  mainWindowState.manage(mainWindow);
 
   // and load the index.html of the app.
   mainWindow.loadFile(path.join(__dirname, 'index.html'));
