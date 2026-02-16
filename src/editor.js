@@ -8,10 +8,6 @@
 //const amdLoader = require('../node_modules/monaco-editor/min/vs/loader.js');
 //const amdRequire = amdLoader.require;
 
-//Information about the file to later use
-const fileInfo = document.getElementById('file-info');
-const languageMode = document.getElementById('language-mode');
-
 const loadFileBtn = document.getElementById('openFile');
 const saveFileBtn = document.getElementById('saveFile');
 
@@ -20,12 +16,6 @@ let editorInstance;
 //To be used for having multiple "tabs"
 const openFiles = new Map();
 let activeFilePath = null;
-
-
-//Window buttons
-document.getElementById('min-btn').onclick = () => window.electronAPI.minimize();
-document.getElementById('max-btn').onclick = () => window.electronAPI.maximize();
-document.getElementById('close-btn').onclick = () => window.electronAPI.close();
 
 //Converts system file path to a path that monaco is able to use.
 /*function uriFromPath(_path) {
@@ -478,59 +468,7 @@ async function restoreSession() {
     }
 }
 
-function updateStatusBar(path) {
-    
-    //No file open
-    if(!path) {
-        if (fileInfo) fileInfo.textContent = "No file open";
-        if(languageMode) languageMode.textContent = "Plain Text";
-        return;
-    }
 
-    const fileName = path.split(/[\\/]/).pop();
-    const ext = fileName.split('.').pop().toLowerCase();
-
-    if(fileInfo) fileInfo.textContent = `Editing: ${fileName}`;
-
-    const langMap = { 
-        // Systems & Game Dev
-        'cpp': 'cpp', 'hpp': 'cpp', 'h': 'cpp', 'c': 'c', 'cs': 'csharp', 
-        'rs': 'rust', 'go': 'go', 'java': 'java', 'kt': 'kotlin',
-        
-        // Web Development
-        'js': 'javascript', 'mjs': 'javascript', 'ts': 'typescript', 
-        'jsx': 'javascript', 'tsx': 'typescript',
-        'html': 'html', 'css': 'css', 'scss': 'scss', 'less': 'less',
-        'php': 'php',
-        
-        // Scripting & Data
-        'py': 'python', 'rb': 'ruby', 'sh': 'shell', 'bash': 'shell',
-        'ps1': 'powershell', 'lua': 'lua',
-        'sql': 'sql', 'json': 'json', 'yaml': 'yaml', 'yml': 'yaml',
-        'xml': 'xml', 'md': 'markdown', 'toml': 'toml',
-        
-        // Configs & Logic (Relevant for your classes!)
-        'tex': 'latex', 'latex': 'latex', 'bib': 'latex',
-        'dockerfile': 'dockerfile', 'makefile': 'makefile'
-    };
-
-    const detectedLang = langMap[ext] || 'plaintext';
-
-    if (languageMode) {
-        const displayNames = { 
-            'cpp': 'C++', 'rs': 'Rust', 'js': 'JavaScript', 'ts': 'TypeScript',
-            'py': 'Python', 'cs': 'C#', 'sh': 'Shell', 'md': 'Markdown',
-            'yml': 'YAML', 'json': 'JSON', 'tex': 'LaTeX'
-        };
-        languageMode.textContent = displayNames[detectedLang] || detectedLang.toUpperCase();
-    }
-
-    //Ensures that Monaco switches syntax highlighting (should be smart enough to do this by itself, more of a safeguard than anything)
-    const model = editorInstance.getModel();
-    if (model) {
-        monaco.editor.setModelLanguage(model, detectedLang);
-    }
-}
 
 let lastHeight = 400;
 function toggleTerminal() {

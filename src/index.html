@@ -5,6 +5,7 @@
     <title>Astral Text Editor</title>
     <link rel="stylesheet" href="../node_modules/@xterm/xterm/css/xterm.css">
     <link rel="stylesheet" href="index.css" />
+    <script src="ui-manager.js" defer></script>
     <script src="../node_modules/monaco-editor/min/vs/loader.js"></script>
     <script>
       require.config({ 
@@ -14,9 +15,9 @@
       require(['vs/editor/editor.main'], function() {
         console.log("Monaco is ready");
         
-        // Dynamically load render.js after Monaco is loaded
+        // Dynamically load editor.js after Monaco is loaded
         const script = document.createElement('script');
-        script.src = 'render.js';
+        script.src = 'editor.js';
         document.body.appendChild(script);
       });
     </script>
