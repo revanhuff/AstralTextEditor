@@ -57,7 +57,7 @@ function updateStatusBar(path) {
     }
 
     //Ensures that Monaco switches syntax highlighting (should be smart enough to do this by itself, more of a safeguard than anything)
-    const model = editorInstance.getModel();
+    const model = window.editorInstance.getModel();
     if (model) {
         monaco.editor.setModelLanguage(model, detectedLang);
     }

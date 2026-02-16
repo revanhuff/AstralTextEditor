@@ -11,11 +11,6 @@
 const loadFileBtn = document.getElementById('openFile');
 const saveFileBtn = document.getElementById('saveFile');
 
-let editorInstance;
-
-//To be used for having multiple "tabs"
-const openFiles = new Map();
-let activeFilePath = null;
 
 //Converts system file path to a path that monaco is able to use.
 /*function uriFromPath(_path) {
@@ -106,6 +101,8 @@ require(['vs/editor/editor.main'], function() {
             strings: true,
         },
     });
+
+    window.editorInstance = editorInstance;
 
     editorInstance.onDidChangeModelContent((e) => {
         if (activeFilePath) {
@@ -285,14 +282,14 @@ async function loadFile() {
 }
 
 async function saveFile() {
-    if (!editorInstance || !activeFilePath) return;
+    if (!editorInstance || !window.activeFilePath) return;
     const textToSave = editorInstance.getValue();
 
-    const success = await window.electronAPI.saveFile(activeFilePath, textToSave);
+    const success = await window.electronAPI.saveFile(window.activeFilePath, textToSave);
     
     if (success) {
         // Mark as clean
-        const fileData = openFiles.get(activeFilePath);
+        const fileData = window.openFiles.get(window.activeFilePath);
         if (fileData) {
             fileData.isDirty = false;
             updateTabUI(); // Remove the dot
@@ -324,7 +321,7 @@ function handleFileSelection(filePath, content) {
 
         //Move to the new model
         editorInstance.setModel(newModel);
-        activeFilePath = filePath;
+        window.activeFilePath = filePath;
     }
     //Update the UI to create the tab
     updateTabUI();
@@ -333,112 +330,7 @@ function handleFileSelection(filePath, content) {
     window.electronAPI.saveSession(Array.from(openFiles.keys()));
 }
 
-function switchTab(path) {
 
-    saveCurrentState();
-
-    const fileData = openFiles.get(path);
-    if(fileData) {
-        editorInstance.setModel(fileData.model);
-        activeFilePath = path;
-
-        //Restore the view state of the tab we're switching to
-        if(fileData.viewState) {
-            editorInstance.restoreViewState(fileData.viewState);
-        }
-
-        //Focus to the editor so we can type right away without needing to click
-        editorInstance.focus();
-
-        updateStatusBar(path);
-    }
-    updateTabUI();
-}
-
-//Helper function for saving the state of monaco
-function saveCurrentState() {
-    if(activeFilePath && openFiles.has(activeFilePath)) {
-        const state = editorInstance.saveViewState();
-        openFiles.get(activeFilePath).viewState = state;
-    }
-}
-
-function updateTabUI() {
-    const tabBar = document.getElementById('tab-bar');
-
-    //Clear it so buttons don't duplicate
-    tabBar.innerHTML = "";
-
-    //Loop through the map for every open tab
-    openFiles.forEach((fileData, filePath) => {
-        // Create the main tab container
-        const tab = document.createElement('div');
-        tab.classList.add('tab');
-        if (filePath == activeFilePath) tab.classList.add('active');
-
-        //Add a dot if dirty
-        const statusDot = fileData.isDirty ? "● " : "";
-
-        //Create the label (filename only, not entire path)
-        const label = document.createElement('span');
-        label.textContent =  statusDot + filePath.split(/[\\/]/).pop(); //
-        
-        // When clicking the label, switch to that tab
-        label.onclick = () => {
-            switchTab(filePath);
-            updateTabUI(); //
-        };
-
-        //Create the close Button
-        const closeBtn = document.createElement('span');
-        closeBtn.textContent = ' ×';
-        closeBtn.classList.add('close-btn');
-
-        // When clicking the close-btn, close the tab
-        closeBtn.onclick = (e) => {
-            e.stopPropagation();
-            closeTab(filePath);
-        };
-
-        //Append everything to the tab and tabBar
-        tab.appendChild(label);
-        tab.appendChild(closeBtn);
-        tabBar.appendChild(tab);
-    });
-}
-
-function closeTab(path) {
-    //Get the model from the Map
-    const fileData = openFiles.get(path);
-
-    if(fileData) {
-        //Get rid of the model then delete it from the Map
-        fileData.model.dispose();
-        openFiles.delete(path);
-
-        //What to show next
-        if(activeFilePath == path) {
-            //Get all other paths
-            const remainingPaths = Array.from(openFiles.keys());
-
-            if(remainingPaths.length > 0) {
-                //Switch to last opened file.
-                switchTab(remainingPaths[remainingPaths.length - 1]);
-            } else {
-                //If no other files, clear editor and tracker
-                editorInstance.setModel(null);
-                activeFilePath = null;
-                updateStatusBar(null);
-            }
-        }
-
-        //Update the UI
-        updateTabUI();
-        
-        // Update the electron-store
-        window.electronAPI.saveSession(Array.from(openFiles.keys()));
-    }
-}
 
 async function loadFileFromPath(path) {
     //Call main process to read the file data
@@ -573,22 +465,3 @@ window.addEventListener('mouseup', () => {
         document.body.style.userSelect = 'auto';
     }
 });
-
-//Being able to switch tabs via keyboard shortcuts
-function nextTab(dir) {
-    const fileKeys = Array.from(openFiles.keys());
-
-    if (fileKeys.length <=1) return; //Can't move if theres only one file
-
-    const current = fileKeys.indexOf(activeFilePath);
-
-    let newIndex;
-    //Note: mod is used to ensure that the index wraps around
-    if (dir == 'right') {
-        newIndex = (current + 1) % fileKeys.length;
-    } else {
-        newIndex = (current - 1 + fileKeys.length) % fileKeys.length;
-    }
-
-    switchTab(fileKeys[newIndex]);
-}
