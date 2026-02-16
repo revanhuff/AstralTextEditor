@@ -30,7 +30,7 @@ const createWindow = () => {
   });
 
   // For Linux/Wayland specifically:
-  if (process.platform === 'linux') {
+  if (process.platform == 'linux') {
       app.setName('Astral');
   }
 
@@ -79,7 +79,7 @@ app.whenReady().then(() => {
   // On OS X it's common to re-create a window in the app when the
   // dock icon is clicked and there are no other windows open.
   app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) {
+    if (BrowserWindow.getAllWindows().length == 0) {
       createWindow();
     }
   });
@@ -174,7 +174,7 @@ ipcMain.handle('file:readFromPath', async (event, filePath) => {
 ipcMain.on('pty-spawn', () => {
   if (ptyProcess) return;
 
-  const shell = process.env[os.platform() === 'win32' ? 'COMSPEC' : 'SHELL'] || 'bash';
+  const shell = process.env[os.platform() == 'win32' ? 'COMSPEC' : 'SHELL'] || 'bash';
   ptyProcess = pty.spawn(shell, [], {
     name: 'xterm-256color',
     cols: 80,

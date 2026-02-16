@@ -130,7 +130,7 @@ require(['vs/editor/editor.main'], function() {
         if (!model || model.getValueLength() > 100000) return;
 
         const lastChange = e.changes[0];
-        if (!lastChange || lastChange.text === "" || lastChange.text.length > 10) return;
+        if (!lastChange || lastChange.text == "" || lastChange.text.length > 10) return;
 
         const range = new monaco.Range(
             lastChange.range.startLineNumber,
@@ -156,7 +156,7 @@ require(['vs/editor/editor.main'], function() {
         }, 150);
     });
 
-    if (typeof initEffects === 'function') {
+    if (typeof initEffects == 'function') {
         initEffects(editorInstance);
     }
 
@@ -176,7 +176,7 @@ require(['vs/editor/editor.main'], function() {
         if (!model || model.getValueLength() > 50000) return;
 
         const lastChange = e.changes[0];
-        if (!lastChange || lastChange.text === "" || lastChange.text.length > 5) return; // Ignore deletions
+        if (!lastChange || lastChange.text == "" || lastChange.text.length > 5) return; // Ignore deletions
 
         const range = new monaco.Range(
             lastChange.range.startLineNumber,
@@ -350,7 +350,7 @@ function updateTabUI() {
         // Create the main tab container
         const tab = document.createElement('div');
         tab.classList.add('tab');
-        if (filePath === activeFilePath) tab.classList.add('active');
+        if (filePath == activeFilePath) tab.classList.add('active');
 
         //Add a dot if dirty
         const statusDot = fileData.isDirty ? "● " : "";
@@ -500,8 +500,10 @@ function updateStatusBar(path) {
 
 function toggleTerminal() {
     const terminal = document.getElementById('terminal-area');
+    const resizer = document.getElementById('terminal-resizer');
     
     terminal.classList.toggle('hidden');
+    if (resizer) resizer.classList.toggle('hidden');
 
     //Let monaco know the space has changed
     if(editorInstance) {
@@ -510,6 +512,54 @@ function toggleTerminal() {
         }, 10);
     }
 
+    //If its not hidden, call the terminal fit function
+    if(!terminal.classList.contains('hidden') && typeof window.fitTerminal == 'function') {
+        setTimeout(() => {
+            window.fitTerminal();
+        }, 50);
+    }
+
 }
 
+// TERMINAL RESIZING
+const terminalResizer = document.getElementById('terminal-resizer');
+const terminalArea = document.getElementById('terminal-area');
+let isResizingTerminal = false;
 
+if (terminalResizer) {
+    terminalResizer.addEventListener('mousedown', (e) => {
+        isResizingTerminal = true;
+        document.body.style.cursor = 'ns-resize';
+        document.body.style.userSelect = 'none';
+    });
+}
+
+window.addEventListener('mousemove', (e) => {
+    if (!isResizingTerminal) return;
+
+    // Calculate height based on mouse position relative to the bottom status bar
+    const newHeight = window.innerHeight - e.clientY - 25;
+
+    // Constrain the height so it doesn't break the UI
+    if (newHeight > 50 && newHeight < window.innerHeight * 0.8) {
+        terminalArea.style.height = `${newHeight}px`;
+
+        // Update Monaco layout in real-time
+        if (editorInstance) {
+            editorInstance.layout();
+        }
+
+        // Trigger the terminal's internal fit if it exists
+        if (typeof window.fitTerminal == 'function') {
+            window.fitTerminal();
+        }
+    }
+});
+
+window.addEventListener('mouseup', () => {
+    if (isResizingTerminal) {
+        isResizingTerminal = false;
+        document.body.style.cursor = 'default';
+        document.body.style.userSelect = 'auto';
+    }
+});

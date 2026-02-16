@@ -1,4 +1,7 @@
 import { Terminal } from '../node_modules/@xterm/xterm/lib/xterm.mjs';
+import { FitAddon } from '../node_modules/@xterm/addon-fit/lib/addon-fit.mjs';
+
+let fitAddon;
 
 // Wait for the DOM to be ready
 window.addEventListener('DOMContentLoaded', () => {
@@ -17,15 +20,37 @@ window.addEventListener('DOMContentLoaded', () => {
   // Initialize xterm.js
   const xterm = new Terminal({
     cursorBlink: true,
-    fontFamily: '"JetBrains Mono", "Fira Code", monospace',
+    fontFamily: '"JetBrains Mono", monospace',
     theme: {
-      background: '#000'
+      background: '#1e1e2e'
     }
   });
+
+  fitAddon = new FitAddon();
+  xterm.loadAddon(fitAddon);
+
+  window.fitTerminal = ()=> {
+    if(fitAddon) {
+        fitAddon.fit();
+
+        const dims = fitAddon.proposeDimensions();
+        if(dims && window.pty) {
+            window.pty.resize(dims.cols, dims.rows);
+        }
+    }
+  };
   
   const container = document.getElementById('xterm');
   if (container) {
     xterm.open(container);
+
+    //Ensure that the terminal fits the container
+    fitAddon.fit();
+
+    const dims = fitAddon.proposeDimensions();
+    if(dims) {
+        window.pty.resize(dims.cols, dims.rows);
+    }
     
     // Setup communication between xterm.js and node-pty via IPC
     xterm.onData(data => window.pty.write(data));
