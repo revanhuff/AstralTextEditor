@@ -65,11 +65,22 @@ body {
 }
 
 .directory > .item-label::before {
-    content: '▸ ';
+    content: '› ';
+    display: inline-block;
+    width: 15px;
+    transition: transform 0.1s;
 }
 
 .directory.expanded > .item-label::before {
-    content: '▾ ';
+    transform: rotate(90deg);
+}
+
+.tree-item ul {
+    display: none;
+}
+
+.tree-item.expanded > ul {
+    display: block;
 }
 
 #content-area {
