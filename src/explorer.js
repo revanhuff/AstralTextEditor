@@ -1,14 +1,45 @@
 const explorerContainer = document.getElementById('explorer-area');
 
+let expandedPaths = new Set();
+let currentRoot = null;
+
+function saveExplorerState() {
+    window.electronAPI.saveExplorerState({
+        root: currentRoot,
+        expanded: Array.from(expandedPaths)
+    });
+}
+
 async function openFolder() {
     const folderPath = await window.electronAPI.selectFolder();
     if(folderPath) {
+        currentRoot = folderPath;
+        expandedPaths.clear();
+        saveExplorerState();
         
         // Clear previous tree before rendering the new one
         explorerContainer.innerHTML = ''; 
         explorerContainer.classList.remove('collapsed');
 
         await renderTree(folderPath, explorerContainer);
+    }
+}
+
+async function restoreExplorer() {
+    const state = await window.electronAPI.getExplorerState();
+    if (state && state.root) {
+        // Basic check if the path still exists (renderer side doesn't have fs, but we can try to call getDirectoryTree)
+        try {
+            await window.electronAPI.getDirectoryTree(state.root);
+            currentRoot = state.root;
+            expandedPaths = new Set(state.expanded || []);
+            
+            explorerContainer.innerHTML = '';
+            explorerContainer.classList.remove('collapsed');
+            await renderTree(currentRoot, explorerContainer);
+        } catch (e) {
+            console.error("Failed to restore explorer root:", state.root, e);
+        }
     }
 }
 
@@ -36,9 +67,22 @@ async function renderTree(path, container) {
         const nameText = document.createTextNode(item.name);
 
         if (item.type == 'directory') {
+            // Restore expanded state
+            if (expandedPaths.has(item.path)) {
+                li.classList.add('expanded');
+                renderTree(item.path, li);
+            }
+
             label.onclick = async (e) => {
                 e.stopPropagation();
                 li.classList.toggle('expanded');
+
+                if (li.classList.contains('expanded')) {
+                    expandedPaths.add(item.path);
+                } else {
+                    expandedPaths.delete(item.path);
+                }
+                saveExplorerState();
 
                 // Lazy loading
                 if (li.classList.contains('expanded') && li.querySelectorAll('ul').length == 0) {
@@ -67,3 +111,4 @@ async function renderTree(path, container) {
 }
 
 window.openFolder = openFolder;
+window.restoreExplorer = restoreExplorer;

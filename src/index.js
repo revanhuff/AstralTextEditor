@@ -174,6 +174,14 @@ ipcMain.handle('get-session', () => {
   return store.get('openFiles') || [];
 });
 
+ipcMain.on('save-explorer-state', (event, state) => {
+  store.set('explorerState', state);
+});
+
+ipcMain.handle('get-explorer-state', () => {
+  return store.get('explorerState') || null;
+});
+
 ipcMain.handle('file:readFromPath', async (event, filePath) => {
     try {
         const content = await fs.readFile(filePath, 'utf8');

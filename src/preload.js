@@ -11,6 +11,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
     //Existing session and file code
     saveSession: (paths) => ipcRenderer.send('save-session', paths),
     getSession: () => ipcRenderer.invoke('get-session'),
+    saveExplorerState: (state) => ipcRenderer.send('save-explorer-state', state),
+    getExplorerState: () => ipcRenderer.invoke('get-explorer-state'),
     openFileDialog: () => ipcRenderer.invoke('dialog:openFile'),
     saveFile: (path, content) => ipcRenderer.invoke('file:save', path, content),
     saveFileAs: (content) => ipcRenderer.invoke('file:saveAs', content),

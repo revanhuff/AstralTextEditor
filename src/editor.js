@@ -188,6 +188,7 @@ require(['vs/editor/editor.main'], function() {
     // Start the restore sequence after Monaco is ready
     // (Make sure your monaco loader calls this!)
     if (window.restoreSession) window.restoreSession();
+    if (window.restoreExplorer) window.restoreExplorer();
 
 });
 
