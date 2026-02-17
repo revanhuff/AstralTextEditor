@@ -29,7 +29,11 @@ async function renderTree(path, container) {
 
         const label = document.createElement('div');
         label.classList.add('item-label');
-        label.textContent = item.name;
+
+        const icon = document.createElement('span');
+        icon.classList.add('item-icon');
+        
+        const nameText = document.createTextNode(item.name);
 
         if (item.type == 'directory') {
             label.onclick = async (e) => {
@@ -42,6 +46,9 @@ async function renderTree(path, container) {
                 }
             };
         } else {
+            const ext = item.name.split('.').pop().toLowerCase();
+            li.classList.add(`file-${ext}`);
+
             label.onclick = async () => {
                 const fileData = await window.electronAPI.readFilePath(item.path);
                 if(window.handleFileSelection) {
@@ -50,6 +57,8 @@ async function renderTree(path, container) {
             };
         }
 
+        label.appendChild(icon);
+        label.appendChild(nameText);
         li.appendChild(label);
         ul.appendChild(li);
     });
