@@ -216,6 +216,9 @@ window.addEventListener('keydown', (e) => {
                 e.preventDefault();
                 if (window.toggleTerminal) window.toggleTerminal();
                 break;
+            case 'e':
+                e.preventDefault();
+                if(window.toggleExplorer) window.toggleExplorer();
         }
 
         //Ctrl + Alt

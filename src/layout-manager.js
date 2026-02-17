@@ -102,4 +102,10 @@ window.addEventListener('mouseup', () => {
     }
 });
 
+
+function toggleExplorer() {
+    
+}
+
 window.toggleTerminal = toggleTerminal;
+window.toggleExplorer = toggleExplorer;
