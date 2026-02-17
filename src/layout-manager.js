@@ -103,8 +103,28 @@ window.addEventListener('mouseup', () => {
 });
 
 
+let lastExplorerWidth = 250;
 function toggleExplorer() {
-    
+    const explorer = document.getElementById('explorer-area');
+    const isCollapsing = !explorer.classList.contains('collapsed');
+
+    if (isCollapsing) {
+        lastExplorerWidth = explorer.offsetWidth;
+        explorer.classList.add('collapsed');
+    } else {
+        explorer.style.width = `${lastExplorerWidth}px`;
+        explorer.classList.remove('collapsed');
+    }
+
+    // Monaco layout adjustment
+    const animInterval = setInterval(() => {
+        if (window.editorInstance) window.editorInstance.layout();
+    }, 16);
+
+    setTimeout(() => {
+        clearInterval(animInterval);
+        if (window.editorInstance) window.editorInstance.layout();
+    }, 350);
 }
 
 window.toggleTerminal = toggleTerminal;

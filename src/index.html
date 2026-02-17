@@ -44,25 +44,32 @@
       </div>
     </div>
 
-    <div id="tab-bar"></div>
-
-    <div id="content-area">
-      <div id="editor-wrapper" style="position: relative;">
-        <div id="editor"></div>
-        <canvas id="spark-canvas" style="position: absolute; top: 0; left: 0; pointer-events: none;"></canvas>
+    <div id="app-container">
+      <div id="explorer-area" class="collapsed">
       </div>
-    </div>
 
-    <div id="terminal-resizer" class="collapsed"></div>
+      <div id="main-container">
+        <div id="tab-bar"></div>
 
-    <div id="terminal-area" class = "collapsed">
-      <div id="xterm" style="height: 100%; width: 100%;"></div>
-      <script type="module" src="./terminal.js"></script>
-    </div>
+        <div id="content-area">
+          <div id="editor-wrapper" style="position: relative;">
+            <div id="editor"></div>
+            <canvas id="spark-canvas" style="position: absolute; top: 0; left: 0; pointer-events: none;"></canvas>
+          </div>
+        </div>
 
-    <div id="status-bar">
-      <span id="file-info">No file open</span>
-      <span id="language-mode">Plain Text</span>
+        <div id="terminal-resizer" class="collapsed"></div>
+
+        <div id="terminal-area" class = "collapsed">
+          <div id="xterm" style="height: 100%; width: 100%;"></div>
+          <script type="module" src="./terminal.js"></script>
+        </div>
+
+        <div id="status-bar">
+          <span id="file-info">No file open</span>
+          <span id="language-mode">Plain Text</span>
+        </div>
+      </div>
     </div>
 
 
