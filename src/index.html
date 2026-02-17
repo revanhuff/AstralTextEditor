@@ -5,6 +5,7 @@
     <title>Astral Text Editor</title>
     <link rel="stylesheet" href="../node_modules/@xterm/xterm/css/xterm.css">
     <link rel="stylesheet" href="index.css" />
+    <script src="explorer.js" defer></script>
     <script src="ui-manager.js" defer></script>
     <script src="tabs.js" defer></script>
     <script src="layout-manager.js" defer></script>
@@ -29,6 +30,7 @@
   <body>
     <div class="topnav">
       <div class="nav-section left">
+        <button class="text-button" id="openFolder">Open Folder</button>
         <button class="text-button" id="openFile">Open</button>
         <button class="text-button" id="saveFile">Save</button>
       </div>
@@ -45,7 +47,7 @@
     </div>
 
     <div id="app-container">
-      <div id="explorer-area" class="collapsed">
+      <div id="explorer-area">
       </div>
 
       <div id="main-container">

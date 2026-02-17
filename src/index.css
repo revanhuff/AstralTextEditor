@@ -44,6 +44,34 @@ body {
   border-right-color: transparent;
 }
 
+/* Tree Styling */
+.tree-list {
+    list-style: none;
+    padding-left: 15px;
+    margin: 5px 0;
+    color: #cdd6f4;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 13px;
+}
+
+.item-label {
+    cursor: pointer;
+    padding: 2px 5px;
+    white-space: nowrap;
+}
+
+.item-label:hover {
+    background-color: #313244;
+}
+
+.directory > .item-label::before {
+    content: '▸ ';
+}
+
+.directory.expanded > .item-label::before {
+    content: '▾ ';
+}
+
 #content-area {
   /*height: calc(100vh - 60px);
   margin-top: 20px;

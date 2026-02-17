@@ -20,7 +20,7 @@ function toggleTerminal() {
     //Monaco animation
     const animInterval = setInterval(() => {
         if (window.editorInstance) window.editorInstance.layout();
-    }, 16); // ~60fps
+    }, 16);
 
     setTimeout(() => {
         clearInterval(animInterval);
@@ -103,7 +103,7 @@ window.addEventListener('mouseup', () => {
 });
 
 
-let lastExplorerWidth = 250;
+let lastExplorerWidth = window.innerWidth * 0.2;
 function toggleExplorer() {
     const explorer = document.getElementById('explorer-area');
     const isCollapsing = !explorer.classList.contains('collapsed');

@@ -2,6 +2,7 @@ const { app, BrowserWindow, ipcMain, dialog, Menu, screen } = require('electron'
 const windowStateKeeper = require('electron-window-state');
 const path = require('node:path');
 const fs = require('fs').promises;
+const { readdir, stat} = require('fs').promises;
 const Store = require('electron-store');
 const store = new (Store.default || Store)();
 const os = require('os');
@@ -217,5 +218,42 @@ ipcMain.on('pty-write', (_, data) => {
 ipcMain.on('pty-resize', (_, { cols, rows }) => {
   if (ptyProcess) {
     ptyProcess.resize(cols, rows);
+  }
+});
+
+//Create file tree
+ipcMain.handle('get-directory-tree', async (event, dirPath) => {
+  const name = path.basename(dirPath);
+  const itemStat = await stat(dirPath);
+  const item = { name, path: dirPath };
+
+  if (itemStat.isDirectory()) {
+    item.type = 'directory';
+    const files = await readdir(dirPath);
+    
+    // Just get the immediate children info for performance
+    item.children = await Promise.all(files.map(async (f) => {
+      const childPath = path.join(dirPath, f);
+      const childStat = await stat(childPath);
+      return {
+        name: f,
+        path: childPath,
+        type: childStat.isDirectory() ? 'directory' : 'file',
+      };
+    }));
+  }
+  return item;
+});
+
+// Open Folder Dialog
+ipcMain.handle('dialog:openDirectory', async () => {
+  const { canceled, filePaths } = await dialog.showOpenDialog(mainWindow, {
+    properties: ['openDirectory']
+  });
+  
+  if (canceled) {
+    return null;
+  } else {
+    return filePaths[0];
   }
 });

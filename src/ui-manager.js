@@ -4,6 +4,9 @@ document.getElementById('max-btn').onclick = () => window.electronAPI.maximize()
 document.getElementById('close-btn').onclick = () => window.electronAPI.close();
 
 // File buttons
+document.getElementById('openFolder').onclick = () => {
+    if (window.openFolder) window.openFolder();
+};
 document.getElementById('openFile').onclick = () => {
     if (window.loadFile) window.loadFile();
 };

@@ -14,7 +14,11 @@ contextBridge.exposeInMainWorld('electronAPI', {
     openFileDialog: () => ipcRenderer.invoke('dialog:openFile'),
     saveFile: (path, content) => ipcRenderer.invoke('file:save', path, content),
     saveFileAs: (content) => ipcRenderer.invoke('file:saveAs', content),
-    readFilePath: (path) => ipcRenderer.invoke('file:readFromPath', path)
+    readFilePath: (path) => ipcRenderer.invoke('file:readFromPath', path),
+
+    //File explorer stuff
+    selectFolder: () => ipcRenderer.invoke('dialog:openDirectory'),
+    getDirectoryTree: (path) => ipcRenderer.invoke('get-directory-tree', path), 
 });
 
 contextBridge.exposeInMainWorld('pty', {
