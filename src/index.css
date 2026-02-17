@@ -344,7 +344,7 @@ body {
 
 
 /* Folders */
-.directory .item-icon::before { content: '\f115'; color: #89b4fa; } 
+.directory .item-icon::before { content: '\f115'; color: #cdd6f4; } 
 .directory.expanded > .item-label .item-icon::before { content: '\f114'; color: #b4befe; }
 
 /* Default File Icon */
@@ -353,17 +353,15 @@ body {
     color: #a6adc8; 
 }
 
-/* Language Icons (Nerd Font Hex Codes) */
-.file-cpp .item-icon::before { content: '\e61d'; color: #89b4fa; } /* C++ */
-.file-java .item-icon::before { content: '\e738'; color: #e67e22; } /* Java */
-.file-rs .item-icon::before { content: '\e7a8'; color: #dea584; }   /* Rust */
-.file-tex .item-icon::before { content: '\e600'; color: #3d6117; }  /* LaTeX */
-.file-js .item-icon::before { content: '\e74e'; color: #f7df1e; }   /* JavaScript */
-
-/* Web & Data Icons */
-.file-html .item-icon::before { content: '\e736'; color: #e34c26; }  /* HTML5 */
-.file-css .item-icon::before { content: '\e749'; color: #264de4; }   /* CSS3 */
-.file-json .item-icon::before { content: '\e60b'; color: #f1c40f; }  /* JSON */
-.file-md .item-icon::before { content: '\e609'; color: #95a5a6; }    /* Markdown */
-.file-py .item-icon::before { content: '\e73c'; color: #306998; }    /* Python */
-.file-ts .item-icon::before { content: '\e628'; color: #3178c6; }    /* TypeScript */
+/* Language Icons */
+.file-cpp .item-icon::before { content: '\e61d'; color: #74c7ec; } /* C++ */
+.file-java .item-icon::before { content: '\e738'; color: #fab387; } /* Java */
+.file-rs .item-icon::before { content: '\e7a8'; color: #eba0ac; }   /* Rust */
+.file-tex .item-icon::before { content: '\e600'; color: #a6e3a1; }  /* LaTeX */
+.file-js .item-icon::before { content: '\e74e'; color: #f9e2af; }   /* JavaScript */
+.file-html .item-icon::before { content: '\e736'; color: #f38ba8; }  /* HTML5 */
+.file-css .item-icon::before { content: '\e749'; color: #89b4fa; }   /* CSS3 */
+.file-json .item-icon::before { content: '\e60b'; color: #f9e2af; }  /* JSON */
+.file-md .item-icon::before { content: '\e609'; color: #b4befe; }    /* Markdown */
+.file-py .item-icon::before { content: '\e73c'; color: #89b4fa; }    /* Python */
+.file-ts .item-icon::before { content: '\e628'; color: #74c7ec; }    /* TypeScript */
