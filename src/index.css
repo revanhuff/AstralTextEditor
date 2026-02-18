@@ -41,14 +41,31 @@ body {
   flex-shrink: 0;
   overflow: hidden;
   transition: width 0.3s cubic-bezier(0.25, 1, 0.5, 1);
-  background-color: #181825; /* Mantle */
-  border-right: 1px solid #313244;
+  /*background-color: #181825; /* Mantle */
+  background-color: #1e1e2e;
+  /*border-right: 1px solid #313244;*/
 }
 
 #explorer-area.collapsed {
   width: 0px !important;
   min-width: 0 !important;
   border-right-color: transparent;
+}
+
+#explorer-resizer {
+  width: 4px;
+  background-color: #313244;
+  cursor: ew-resize;
+  flex-shrink: 0;
+  z-index: 10;
+}
+
+#explorer-resizer.collapsed {
+  display: none;
+}
+
+#explorer-resizer:hover {
+  background-color: #cba6f7;
 }
 
 /* Tree Styling */
@@ -277,7 +294,7 @@ body {
   display: none;
 }
 
-#terminal-area.no-transition {
+#terminal-area.no-transition, #explorer-area.no-transition {
   transition: none !important;
 }
 

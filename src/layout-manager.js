@@ -50,11 +50,15 @@ function toggleTerminal() {
 
 }
 
-// TERMINAL RESIZING
+// TERMINAL AND EXPLORER RESIZING
 const terminalResizer = document.getElementById('terminal-resizer');
 const terminalArea = document.getElementById('terminal-area');
+const explorerResizer = document.getElementById('explorer-resizer');
+const explorerArea = document.getElementById('explorer-area');
 let isResizingTerminal = false;
-let animationFrameId = null;
+let terminalAnimationFrameId = null;
+let isResizingExplorer = false;
+let explorerAnimationFrameId = null;
 
 if (terminalResizer) {
     terminalResizer.addEventListener('mousedown', (e) => {
@@ -65,38 +69,77 @@ if (terminalResizer) {
     });
 }
 
+if(explorerResizer) {
+    explorerResizer.addEventListener('mousedown', (e) => {
+        isResizingExplorer = true;
+        explorerArea.classList.add('no-transition');
+        document.body.style.cursor = 'ew-resize';
+        document.body.style.userSelect = 'none';
+    });
+}
+
 window.addEventListener('mousemove', (e) => {
-    if (!isResizingTerminal) return;
+    if ((!isResizingTerminal) && (!isResizingExplorer)) return;
 
-    // Calculate height based on mouse position relative to the bottom status bar
-    const newHeight = window.innerHeight - e.clientY - 25;
+    if(isResizingTerminal) {
+        // Calculate height based on mouse position relative to the bottom status bar
+        const newHeight = window.innerHeight - e.clientY - 25;
 
-    // Constrain the height so it doesn't break the UI
-    if (newHeight > 50 && newHeight < window.innerHeight * 0.8) {
-        terminalArea.style.height = `${newHeight}px`;
-        lastHeight = newHeight;
+        // Constrain the height so it doesn't break the UI
+        if (newHeight > 50 && newHeight < window.innerHeight * 0.8) {
+            terminalArea.style.height = `${newHeight}px`;
+            lastHeight = newHeight;
 
-        if (!animationFrameId) {
-            animationFrameId = window.requestAnimationFrame(() => {
-                // Update Monaco layout in real-time
-                if (window.editorInstance) {
-                    window.editorInstance.layout();
-                }
+            if (!terminalAnimationFrameId) {
+                terminalAnimationFrameId = window.requestAnimationFrame(() => {
+                    // Update Monaco layout in real-time
+                    if (window.editorInstance) {
+                        window.editorInstance.layout();
+                    }
 
-                // Trigger the terminal's internal fit if it exists
-                if (typeof window.fitTerminal == 'function') {
-                    window.fitTerminal();
-                }
-                animationFrameId = null;
-            });
+                    // Trigger the terminal's internal fit if it exists
+                    if (typeof window.fitTerminal == 'function') {
+                        window.fitTerminal();
+                    }
+                    terminalAnimationFrameId = null;
+                });
+            }
         }
     }
+
+    if(isResizingExplorer) {
+        // Calculate height based on mouse position relative to the bottom status bar
+        const newWidth = e.clientX;
+
+        // Constrain the height so it doesn't break the UI
+        if (newWidth > 50 && newWidth < window.innerWidth * 0.8) {
+            explorerArea.style.width = `${newWidth}px`;
+            lastExplorerWidth = newWidth
+
+            if (!explorerAnimationFrameId) {
+                explorerAnimationFrameId = window.requestAnimationFrame(() => {
+                    // Update Monaco layout in real-time
+                    if (window.editorInstance) {
+                        window.editorInstance.layout();
+                    }
+
+                    explorerAnimationFrameId = null;
+                });
+            }
+        }
+    }
+    
 });
 
 window.addEventListener('mouseup', () => {
     if (isResizingTerminal) {
         isResizingTerminal = false;
         terminalArea.classList.remove('no-transition'); // Re-enable for Ctrl+T
+        document.body.style.cursor = 'default';
+        document.body.style.userSelect = 'auto';
+    } else if (isResizingExplorer) {
+        isResizingExplorer = false;
+        explorerArea.classList.remove('no-transition');
         document.body.style.cursor = 'default';
         document.body.style.userSelect = 'auto';
     }
@@ -106,14 +149,17 @@ window.addEventListener('mouseup', () => {
 let lastExplorerWidth = window.innerWidth * 0.2;
 function toggleExplorer() {
     const explorer = document.getElementById('explorer-area');
+    const resizer = document.getElementById('explorer-resizer');
     const isCollapsing = !explorer.classList.contains('collapsed');
 
     if (isCollapsing) {
         lastExplorerWidth = explorer.offsetWidth;
         explorer.classList.add('collapsed');
+        if (resizer) resizer.classList.add('collapsed');
     } else {
         explorer.style.width = `${lastExplorerWidth}px`;
         explorer.classList.remove('collapsed');
+        if (resizer) resizer.classList.remove('collapsed');
     }
 
     // Monaco layout adjustment
