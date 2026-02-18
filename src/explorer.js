@@ -15,12 +15,49 @@ async function openFolder() {
     if(folderPath) {
         currentRoot = folderPath;
         expandedPaths.clear();
+
+        //Root should be expanded by default
+        expandedPaths.add(currentRoot);
         saveExplorerState();
         
         // Clear previous tree before rendering the new one
         explorerContainer.innerHTML = ''; 
         explorerContainer.classList.remove('collapsed');
 
+        //Create the root folder manually for it to show up on the explorer
+        const rootName = folderPath.split(/[\\/]/).pop() || folderPath;
+        const rootLi = document.createElement('li');
+        rootLi.classList.add('tree-item', 'directory', 'expanded');
+
+        const label = document.createElement('div');
+        label.classList.add('item-label');
+
+        const icon = document.createElement('span');
+        icon.classList.add('item-icon');
+
+        label.appendChild(icon);
+        label.appendChild(document.createTextNode(rootName));
+        rootLi.appendChild(label);
+
+        //Put in UL and attach
+        const rootUl = document.createElement('ul');
+        rootUl.classList.add('tree-list');
+        rootUl.appendChild(rootLi);
+        explorerContainer.appendChild(rootUl);
+
+        //Root folder toggle logic
+        label.onclick = (e) => {
+            e.stopPropagation();
+            rootLi.classList.toggle('expanded');
+            if(rootLi.classList.contains('expanded')) {
+                expandedPaths.add(currentRoot);
+            } else {
+                expandedPaths.delete(currentRoot);
+            }
+            saaveExplorerState();
+        }
+
+        //Render the rest of the tree
         await renderTree(folderPath, explorerContainer);
     }
 }
@@ -28,7 +65,6 @@ async function openFolder() {
 async function restoreExplorer() {
     const state = await window.electronAPI.getExplorerState();
     if (state && state.root) {
-        // Basic check if the path still exists (renderer side doesn't have fs, but we can try to call getDirectoryTree)
         try {
             await window.electronAPI.getDirectoryTree(state.root);
             currentRoot = state.root;
@@ -36,7 +72,44 @@ async function restoreExplorer() {
             
             explorerContainer.innerHTML = '';
             explorerContainer.classList.remove('collapsed');
-            await renderTree(currentRoot, explorerContainer);
+
+            const rootName = currentRoot.split(/[\\/]/).pop() || currentRoot;
+            const rootLi = document.createElement('li');
+            rootLi.classList.add('tree-item', 'directory');
+            if (expandedPaths.has(currentRoot)) rootLi.classList.add('expanded');
+
+            const label = document.createElement('div');
+            label.classList.add('item-label');
+            const icon = document.createElement('span');
+            icon.classList.add('item-icon');
+            
+            label.appendChild(icon);
+            label.appendChild(document.createTextNode(rootName));
+            rootLi.appendChild(label);
+
+            const rootUl = document.createElement('ul');
+            rootUl.classList.add('tree-list');
+            rootUl.appendChild(rootLi);
+            explorerContainer.appendChild(rootUl);
+
+            label.onclick = (e) => {
+                e.stopPropagation();
+                rootLi.classList.toggle('expanded');
+                if (rootLi.classList.contains('expanded')) {
+                    expandedPaths.add(currentRoot);
+                } else {
+                    expandedPaths.delete(currentRoot);
+                }
+                saveExplorerState();
+
+                if (rootLi.classList.contains('expanded') && rootLi.querySelectorAll('ul').length == 0) {
+                    renderTree(currentRoot, rootLi);
+                }
+            };
+
+            if (rootLi.classList.contains('expanded')) {
+                await renderTree(currentRoot, rootLi);
+            }
         } catch (e) {
             console.error("Failed to restore explorer root:", state.root, e);
         }
