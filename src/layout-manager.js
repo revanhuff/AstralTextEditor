@@ -112,7 +112,7 @@ window.addEventListener('mousemove', (e) => {
         const newWidth = e.clientX;
 
         // Constrain the height so it doesn't break the UI
-        if (newWidth > 50 && newWidth < window.innerWidth * 0.8) {
+        if (newWidth > 100 && newWidth < window.innerWidth * 0.4) {
             explorerArea.style.width = `${newWidth}px`;
             lastExplorerWidth = newWidth
 
