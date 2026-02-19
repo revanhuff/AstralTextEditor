@@ -50,7 +50,7 @@ function updateStatusBar(path) {
         'sql': 'sql', 'json': 'json', 'yaml': 'yaml', 'yml': 'yaml',
         'xml': 'xml', 'md': 'markdown', 'toml': 'toml',
         
-        // Configs & Logic (Relevant for your classes!)
+        // Configs & Logic
         'tex': 'latex', 'latex': 'latex', 'bib': 'latex',
         'dockerfile': 'dockerfile', 'makefile': 'makefile'
     };
