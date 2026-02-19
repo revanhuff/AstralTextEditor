@@ -83,22 +83,27 @@ function updateTabUI() {
         tab.classList.add('tab');
         if (filePath == window.activeFilePath) tab.classList.add('active');
 
+        // Add the icon to the tab
+        const pathParts = filePath.split(/[\\/]/);
+        const fileName = pathParts.pop();
+        const ext = fileName.split('.').pop().toLowerCase();
+        
+        const icon = document.createElement('span');
+        icon.classList.add('item-icon');
+        tab.classList.add(`file-${ext}`);
+
         //Add a dot if dirty
         const statusDot = fileData.isDirty ? "● " : "";
 
         //Create the label (filename only, not entire path)
-        const pathParts = filePath.split(/[\\/]/);
-        const fileName = pathParts.pop();
         let displayTitle = fileName;
-
-        // If duplicate filename exists, prepend the parent directory
         if (nameCounts[fileName] > 1 && pathParts.length > 0) {
             const parentFolder = pathParts.pop();
             displayTitle = `${parentFolder}/${fileName}`;
         }
 
         const label = document.createElement('span');
-        label.textContent =  statusDot + displayTitle; //
+        label.textContent =  statusDot + displayTitle;
         
         // When clicking the label, switch to that tab
         label.onclick = () => {
@@ -118,6 +123,7 @@ function updateTabUI() {
         };
 
         //Append everything to the tab and tabBar
+        tab.appendChild(icon);
         tab.appendChild(label);
         tab.appendChild(closeBtn);
         tabBar.appendChild(tab);
