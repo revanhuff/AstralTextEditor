@@ -69,6 +69,13 @@ function updateTabUI() {
     //Clear it so buttons don't duplicate
     tabBar.innerHTML = "";
 
+    //Map that shows how many times each filename shows up
+    const nameCounts = {};
+    window.openFiles.forEach((_, filePath) => {
+        const fileName = filePath.split(/[\\/]/).pop();
+        nameCounts[fileName] = (nameCounts[fileName] || 0) + 1;
+    });
+
     //Loop through the map for every open tab
     window.openFiles.forEach((fileData, filePath) => {
         // Create the main tab container
@@ -80,8 +87,18 @@ function updateTabUI() {
         const statusDot = fileData.isDirty ? "● " : "";
 
         //Create the label (filename only, not entire path)
+        const pathParts = filePath.split(/[\\/]/);
+        const fileName = pathParts.pop();
+        let displayTitle = fileName;
+
+        // If duplicate filename exists, prepend the parent directory
+        if (nameCounts[fileName] > 1 && pathParts.length > 0) {
+            const parentFolder = pathParts.pop();
+            displayTitle = `${parentFolder}/${fileName}`;
+        }
+
         const label = document.createElement('span');
-        label.textContent =  statusDot + filePath.split(/[\\/]/).pop(); //
+        label.textContent =  statusDot + displayTitle; //
         
         // When clicking the label, switch to that tab
         label.onclick = () => {
