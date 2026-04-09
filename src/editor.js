@@ -49,6 +49,7 @@ require(['vs/editor/editor.main'], function() {
         'editorSuggestWidget.border': '#45475a',
         'editorSuggestWidget.selectedBackground': '#313244',
         'editorSuggestWidget.highlightForeground': '#cba6f7',
+        'editorGhostText.foreground': '#585b70',
         'list.hoverBackground': '#313244',
         'list.activeSelectionBackground': '#313244',
         'list.activeSelectionForeground': '#cba6f7',
@@ -95,6 +96,9 @@ require(['vs/editor/editor.main'], function() {
         suggestOnTriggerCharacters: true,    // Fire providers on . -> :: " < /
         suggest: {
             snippetsPreventQuickSuggestions: false, // Don't suppress completions near snippets
+        },
+        inlineSuggest: {
+            enabled: true,                   // Ghost text (greyed-out inline preview)
         },
     });
 

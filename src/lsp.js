@@ -5,9 +5,11 @@ const CPP_EXTS = new Set(['cpp', 'cc', 'cxx', 'c', 'h', 'hpp', 'hxx']);
 
 let lspReady = false;
 let lspRequestId = 1;
-const pending = new Map();     // id -> { resolve, reject }
-const openDocs = new Map();    // filePath -> version number
-const changeTimers = new Map(); // filePath -> debounce timer id
+const pending        = new Map(); // id -> { resolve, reject }
+const openDocs       = new Map(); // filePath -> version number
+const changeTimers   = new Map(); // filePath -> debounce timer id
+const pendingChanges = new Map(); // filePath -> content not yet sent to clangd
+const inflight       = new Map(); // cacheKey -> Promise<items[]>  (dedup requests)
 
 function isCpp(filePath) {
     return CPP_EXTS.has(filePath.split('.').pop().toLowerCase());
@@ -147,27 +149,66 @@ function lspDidOpen(filePath, content) {
     });
 }
 
+// Immediately flush any buffered change for filePath to clangd.
+function flushChange(filePath) {
+    if (!pendingChanges.has(filePath)) return;
+    const content = pendingChanges.get(filePath);
+    pendingChanges.delete(filePath);
+    clearTimeout(changeTimers.get(filePath));
+    changeTimers.delete(filePath);
+    const version = (openDocs.get(filePath) ?? 0) + 1;
+    openDocs.set(filePath, version);
+    sendNotification('textDocument/didChange', {
+        textDocument: { uri: fileUri(filePath), version },
+        contentChanges: [{ text: content }],
+    });
+}
+
 function lspDidChange(filePath, content) {
     if (!lspReady || !openDocs.has(filePath)) return;
+    pendingChanges.set(filePath, content);
     clearTimeout(changeTimers.get(filePath));
-    changeTimers.set(filePath, setTimeout(() => {
-        const version = openDocs.get(filePath) + 1;
-        openDocs.set(filePath, version);
-        sendNotification('textDocument/didChange', {
-            textDocument: { uri: fileUri(filePath), version },
-            contentChanges: [{ text: content }],
-        });
-    }, 250));
+    changeTimers.set(filePath, setTimeout(() => flushChange(filePath), 250));
 }
 
 function lspDidClose(filePath) {
     if (!lspReady || !openDocs.has(filePath)) return;
     clearTimeout(changeTimers.get(filePath));
     changeTimers.delete(filePath);
+    pendingChanges.delete(filePath);
     openDocs.delete(filePath);
     sendNotification('textDocument/didClose', {
         textDocument: { uri: fileUri(filePath) },
     });
+}
+
+// ── Shared completion fetching ────────────────────────────────────────────────
+// Both the popup provider and the inline provider call this. Identical
+// (uri, line, col) requests are deduplicated so clangd only gets one RPC.
+
+async function fetchCompletions(model, position) {
+    if (!lspReady) return [];
+
+    // Flush any unsent document change so clangd has the latest content.
+    if (window.activeFilePath) flushChange(window.activeFilePath);
+
+    const key = `${model.uri}:${position.lineNumber}:${position.column}`;
+    if (inflight.has(key)) return inflight.get(key);
+
+    const promise = sendRequest('textDocument/completion', {
+        textDocument: { uri: model.uri.toString() },
+        position: lspPos(position),
+    }).then(res => {
+        inflight.delete(key);
+        if (!res) return [];
+        return Array.isArray(res) ? res : (res.items ?? []);
+    }).catch(() => {
+        inflight.delete(key);
+        return [];
+    });
+
+    inflight.set(key, promise);
+    return promise;
 }
 
 // ── Monaco provider registration ──────────────────────────────────────────────
@@ -196,18 +237,12 @@ function docStr(doc) {
 function registerProviders() {
     for (const lang of ['cpp', 'c']) {
 
-        // ── Completions ───────────────────────────────────────────────────────
+        // ── Popup completions ─────────────────────────────────────────────────
         monaco.languages.registerCompletionItemProvider(lang, {
             triggerCharacters: ['.', '>', ':', '"', '<', '/'],
             async provideCompletionItems(model, position) {
-                if (!lspReady) return { suggestions: [] };
                 try {
-                    const res = await sendRequest('textDocument/completion', {
-                        textDocument: { uri: model.uri.toString() },
-                        position: lspPos(position),
-                    });
-                    if (!res) return { suggestions: [] };
-                    const items = Array.isArray(res) ? res : (res.items ?? []);
+                    const items = await fetchCompletions(model, position);
                     return {
                         suggestions: items.map(item => ({
                             label:         item.label,
@@ -220,6 +255,40 @@ function registerProviders() {
                     };
                 } catch { return { suggestions: [] }; }
             },
+        });
+
+        // ── Inline ghost-text completions ─────────────────────────────────────
+        // Shows the top clangd suggestion as greyed-out text à la VS Code.
+        // Accepting with Tab inserts the full completion.
+        monaco.languages.registerInlineCompletionsProvider(lang, {
+            async provideInlineCompletions(model, position) {
+                try {
+                    const items = await fetchCompletions(model, position);
+                    if (!items.length) return { items: [] };
+
+                    const wordUntil  = model.getWordUntilPosition(position);
+                    const typedWord  = wordUntil.word;
+                    const insertText = items[0].insertText ?? items[0].label;
+
+                    // Only show if the completion is a prefix-match of what's typed.
+                    if (typedWord && !insertText.toLowerCase().startsWith(typedWord.toLowerCase())) {
+                        return { items: [] };
+                    }
+
+                    // Don't show ghost text if it adds nothing new.
+                    const suffix = insertText.slice(typedWord.length);
+                    if (!suffix) return { items: [] };
+
+                    // Range covers the partial word already typed; Tab replaces it.
+                    const range = new monaco.Range(
+                        position.lineNumber, wordUntil.startColumn || position.column,
+                        position.lineNumber, position.column,
+                    );
+
+                    return { items: [{ insertText, range }] };
+                } catch { return { items: [] }; }
+            },
+            freeInlineCompletions() {},
         });
 
         // ── Hover ─────────────────────────────────────────────────────────────
@@ -299,7 +368,7 @@ function registerProviders() {
 }
 
 // ── Exports ───────────────────────────────────────────────────────────────────
-window.lspInit     = lspInit;
-window.lspDidOpen  = lspDidOpen;
+window.lspInit      = lspInit;
+window.lspDidOpen   = lspDidOpen;
 window.lspDidChange = lspDidChange;
-window.lspDidClose = lspDidClose;
+window.lspDidClose  = lspDidClose;

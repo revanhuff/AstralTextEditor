@@ -1,20 +1,19 @@
 const explorerContainer = document.getElementById('explorer-area');
 
-// Persistent header with refresh button (survives innerHTML clears on explorerTree)
-const explorerHeader = document.createElement('div');
-explorerHeader.id = 'explorer-header';
-const refreshBtn = document.createElement('button');
-refreshBtn.id = 'refresh-explorer-btn';
-refreshBtn.title = 'Refresh';
-refreshBtn.textContent = '↻';
-refreshBtn.onclick = () => refreshExplorer();
-explorerHeader.appendChild(refreshBtn);
-explorerContainer.appendChild(explorerHeader);
-
 // Scrollable tree area
 const explorerTree = document.createElement('div');
 explorerTree.id = 'explorer-tree';
 explorerContainer.appendChild(explorerTree);
+
+// Append a refresh button to the root folder's label row.
+function addRefreshBtn(label) {
+    const btn = document.createElement('button');
+    btn.id = 'refresh-explorer-btn';
+    btn.title = 'Refresh';
+    btn.textContent = '↻';
+    btn.onclick = (e) => { e.stopPropagation(); refreshExplorer(); };
+    label.appendChild(btn);
+}
 
 let expandedPaths = new Set();
 let currentRoot = null;
@@ -53,6 +52,7 @@ async function openFolder() {
 
         label.appendChild(icon);
         label.appendChild(document.createTextNode(rootName));
+        addRefreshBtn(label);
         rootLi.appendChild(label);
 
         //Put in UL and attach
@@ -104,6 +104,7 @@ async function restoreExplorer() {
 
             label.appendChild(icon);
             label.appendChild(document.createTextNode(rootName));
+            addRefreshBtn(label);
             rootLi.appendChild(label);
 
             const rootUl = document.createElement('ul');
@@ -222,6 +223,7 @@ async function refreshExplorer() {
 
     label.appendChild(icon);
     label.appendChild(document.createTextNode(rootName));
+    addRefreshBtn(label);
     rootLi.appendChild(label);
 
     const rootUl = document.createElement('ul');
