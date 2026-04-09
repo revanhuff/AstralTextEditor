@@ -57,7 +57,10 @@ function handleServerMessage(msg) {
 
 // ── Diagnostics ───────────────────────────────────────────────────────────────
 
-function applyDiagnostics({ uri, diagnostics }) {
+function applyDiagnostics({ uri, diagnostics, version }) {
+    const filePath = uri.replace(/^file:\/\//, '');
+    const currentVersion = openDocs.get(filePath);
+    if (version != null && currentVersion != null && version < currentVersion) return;
     const SEV = [
         , // index 0 unused (LSP starts at 1)
         monaco.MarkerSeverity.Error,
@@ -109,7 +112,7 @@ async function lspInit(rootPath) {
                 hover:          { contentFormat: ['markdown', 'plaintext'] },
                 signatureHelp:  { signatureInformation: { documentationFormat: ['plaintext'] } },
                 definition:     {},
-                publishDiagnostics: {},
+                publishDiagnostics: { versionSupport: true },
             },
             workspace: {
                 workspaceFolders: true,  // Let clangd know the full project scope
@@ -188,9 +191,6 @@ function lspDidClose(filePath) {
 
 async function fetchCompletions(model, position) {
     if (!lspReady) return [];
-
-    // Flush any unsent document change so clangd has the latest content.
-    if (window.activeFilePath) flushChange(window.activeFilePath);
 
     const key = `${model.uri}:${position.lineNumber}:${position.column}`;
     if (inflight.has(key)) return inflight.get(key);
@@ -289,6 +289,7 @@ function registerProviders() {
                 } catch { return { items: [] }; }
             },
             freeInlineCompletions() {},
+            disposeInlineCompletions() {},
         });
 
         // ── Hover ─────────────────────────────────────────────────────────────

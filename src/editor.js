@@ -133,21 +133,23 @@ require(['vs/editor/editor.main'], function() {
             lastChange.range.startColumn + lastChange.text.length
         );
 
-        const newDecorations = [{
-            range: range,
-            options: { 
-                inlineClassName: 'letter-shake',
-                stickiness: monaco.editor.TrackedRangeStickiness.NeverGripDefaultContext
-            }
-        }];
-
-        const currentDecorations = editorInstance.deltaDecorations([], newDecorations);
-
+        // Defer out of the model-change event to avoid recursive deltaDecorations error
         setTimeout(() => {
-            if (editorInstance && !editorInstance._isDisposed) {
-                editorInstance.deltaDecorations(currentDecorations, []);
-            }
-        }, 150);
+            if (!editorInstance || editorInstance._isDisposed) return;
+            const newDecorations = [{
+                range: range,
+                options: {
+                    inlineClassName: 'letter-shake',
+                    stickiness: monaco.editor.TrackedRangeStickiness.NeverGripDefaultContext
+                }
+            }];
+            const currentDecorations = editorInstance.deltaDecorations([], newDecorations);
+            setTimeout(() => {
+                if (editorInstance && !editorInstance._isDisposed) {
+                    editorInstance.deltaDecorations(currentDecorations, []);
+                }
+            }, 150);
+        }, 0);
     });
 
     if (typeof initEffects == 'function') {
