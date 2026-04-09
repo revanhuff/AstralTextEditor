@@ -23,6 +23,13 @@ contextBridge.exposeInMainWorld('electronAPI', {
     getDirectoryTree: (path) => ipcRenderer.invoke('get-directory-tree', path), 
 });
 
+contextBridge.exposeInMainWorld('lsp', {
+  start:     (rootPath) => ipcRenderer.invoke('lsp:start', rootPath),
+  send:      (msg)      => ipcRenderer.send('lsp:send', msg),
+  stop:      ()         => ipcRenderer.send('lsp:stop'),
+  onMessage: (cb)       => ipcRenderer.on('lsp:message', (_, msg) => cb(msg)),
+});
+
 contextBridge.exposeInMainWorld('pty', {
   spawn: () => ipcRenderer.send('pty-spawn'),
   write: (data) => ipcRenderer.send('pty-write', data),

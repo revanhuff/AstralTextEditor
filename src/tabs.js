@@ -52,6 +52,14 @@ function handleFileSelection(filePath, content) {
             viewState: null //Initialized with no saved state
         });
 
+        // Notify LSP of new C++ document
+        if (window.lspDidOpen) {
+            const ext = filePath.split('.').pop().toLowerCase();
+            if (['cpp', 'c', 'h', 'hpp', 'cc', 'cxx', 'hxx'].includes(ext)) {
+                window.lspDidOpen(filePath, content);
+            }
+        }
+
         //Move to the new model
         window.editorInstance.setModel(newModel);
         window.activeFilePath = filePath;
@@ -165,6 +173,9 @@ function closeTab(path) {
     const fileData = window.openFiles.get(path);
 
     if(fileData) {
+        // Notify LSP the document is closing
+        if (window.lspDidClose) window.lspDidClose(path);
+
         //Get rid of the model then delete it from the Map
         fileData.model.dispose();
         window.openFiles.delete(path);

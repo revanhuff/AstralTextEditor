@@ -89,7 +89,12 @@ require(['vs/editor/editor.main'], function() {
         quickSuggestions: {
             other: true,
             comments: false,
-            strings: true,
+            strings: true,   // Needed for #include "..." path completions
+        },
+        quickSuggestionsDelay: 100,          // ms before popup appears while typing
+        suggestOnTriggerCharacters: true,    // Fire providers on . -> :: " < /
+        suggest: {
+            snippetsPreventQuickSuggestions: false, // Don't suppress completions near snippets
         },
     });
 
@@ -101,6 +106,13 @@ require(['vs/editor/editor.main'], function() {
             if (fileData && !fileData.isDirty) {
                 fileData.isDirty = true;
                 if (window.updateTabUI) window.updateTabUI();
+            }
+            // Notify LSP of content changes for C++ files
+            if (window.lspDidChange) {
+                const ext = window.activeFilePath.split('.').pop().toLowerCase();
+                if (['cpp', 'c', 'h', 'hpp', 'cc', 'cxx', 'hxx'].includes(ext)) {
+                    window.lspDidChange(window.activeFilePath, editorInstance.getValue());
+                }
             }
         }
 
@@ -185,10 +197,14 @@ require(['vs/editor/editor.main'], function() {
         }, 100);
     });
 
-    // Start the restore sequence after Monaco is ready
-    // (Make sure your monaco loader calls this!)
-    if (window.restoreSession) window.restoreSession();
-    if (window.restoreExplorer) window.restoreExplorer();
+    // Load lsp.js after Monaco is ready, then start the restore sequence
+    const lspScript = document.createElement('script');
+    lspScript.src = 'lsp.js';
+    lspScript.onload = () => {
+        if (window.restoreSession) window.restoreSession();
+        if (window.restoreExplorer) window.restoreExplorer();
+    };
+    document.body.appendChild(lspScript);
 
 });
 

@@ -7,6 +7,7 @@ const Store = require('electron-store');
 const store = new (Store.default || Store)();
 const os = require('os');
 const pty = require('node-pty');
+const { spawn } = require('child_process');
 
 // Handle creating/removing shortcuts on Windows when installing/uninstalling.
 if (require('electron-squirrel-startup')) {
@@ -15,6 +16,70 @@ if (require('electron-squirrel-startup')) {
 
 let ptyProcess;
 let mainWindow;
+
+// ── clangd / LSP ──────────────────────────────────────────────────────────────
+let clangdProcess = null;
+let lspBuffer = '';
+
+function parseLspMessages(chunk) {
+  lspBuffer += chunk;
+  const messages = [];
+  while (true) {
+    const sep = lspBuffer.indexOf('\r\n\r\n');
+    if (sep === -1) break;
+    const header = lspBuffer.substring(0, sep);
+    const match = /Content-Length: (\d+)/.exec(header);
+    if (!match) { lspBuffer = ''; break; }
+    const len = parseInt(match[1]);
+    const bodyStart = sep + 4;
+    if (lspBuffer.length < bodyStart + len) break;
+    const body = lspBuffer.substring(bodyStart, bodyStart + len);
+    lspBuffer = lspBuffer.substring(bodyStart + len);
+    try { messages.push(JSON.parse(body)); } catch {}
+  }
+  return messages;
+}
+
+function sendToClangd(msg) {
+  if (!clangdProcess?.stdin?.writable) return;
+  const text = JSON.stringify(msg);
+  clangdProcess.stdin.write(`Content-Length: ${Buffer.byteLength(text, 'utf8')}\r\n\r\n${text}`);
+}
+
+ipcMain.handle('lsp:start', async (_event, rootPath) => {
+  if (clangdProcess) return true;
+  try {
+    clangdProcess = spawn('clangd', [
+      '--background-index',         // Index whole project for cross-file completions
+      '--all-scopes-completion',    // Suggest symbols from other files/namespaces
+      '--completion-style=detailed',// Show full signatures in the completion list
+      '--clang-tidy',
+      '--log=error',
+    ], {
+      stdio: ['pipe', 'pipe', 'pipe'],
+      cwd: rootPath || undefined,
+    });
+    clangdProcess.stdout.on('data', (data) => {
+      for (const msg of parseLspMessages(data.toString('utf8'))) {
+        mainWindow?.webContents.send('lsp:message', msg);
+      }
+    });
+    clangdProcess.stderr.on('data', (d) => console.log('[clangd]', d.toString().trimEnd()));
+    clangdProcess.on('exit', () => { clangdProcess = null; lspBuffer = ''; });
+    return true;
+  } catch (e) {
+    console.error('[clangd] failed to start:', e.message);
+    return false;
+  }
+});
+
+ipcMain.on('lsp:send', (_, msg) => sendToClangd(msg));
+
+ipcMain.on('lsp:stop', () => {
+  clangdProcess?.kill();
+  clangdProcess = null;
+  lspBuffer = '';
+});
 
 const createWindow = () => {
 
@@ -81,6 +146,10 @@ const createWindow = () => {
     if (ptyProcess) {
       ptyProcess.kill();
       ptyProcess = null;
+    }
+    if (clangdProcess) {
+      clangdProcess.kill();
+      clangdProcess = null;
     }
     mainWindow = null;
   });

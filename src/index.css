@@ -44,6 +44,38 @@ body {
   /*background-color: #181825; /* Mantle */
   background-color: #1e1e2e;
   /*border-right: 1px solid #313244;*/
+  display: flex;
+  flex-direction: column;
+}
+
+#explorer-header {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 3px 6px;
+  flex-shrink: 0;
+  border-bottom: 1px solid #313244;
+}
+
+#refresh-explorer-btn {
+  background: none;
+  border: none;
+  color: #6c7086;
+  cursor: pointer;
+  font-size: 15px;
+  padding: 2px 4px;
+  border-radius: 3px;
+  line-height: 1;
+}
+
+#refresh-explorer-btn:hover {
+  background-color: #313244;
+  color: #cba6f7;
+}
+
+#explorer-tree {
+  overflow-y: auto;
+  flex-grow: 1;
 }
 
 #explorer-area.collapsed {

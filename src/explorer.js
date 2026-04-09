@@ -1,5 +1,21 @@
 const explorerContainer = document.getElementById('explorer-area');
 
+// Persistent header with refresh button (survives innerHTML clears on explorerTree)
+const explorerHeader = document.createElement('div');
+explorerHeader.id = 'explorer-header';
+const refreshBtn = document.createElement('button');
+refreshBtn.id = 'refresh-explorer-btn';
+refreshBtn.title = 'Refresh';
+refreshBtn.textContent = '↻';
+refreshBtn.onclick = () => refreshExplorer();
+explorerHeader.appendChild(refreshBtn);
+explorerContainer.appendChild(explorerHeader);
+
+// Scrollable tree area
+const explorerTree = document.createElement('div');
+explorerTree.id = 'explorer-tree';
+explorerContainer.appendChild(explorerTree);
+
 let expandedPaths = new Set();
 let currentRoot = null;
 
@@ -21,7 +37,7 @@ async function openFolder() {
         saveExplorerState();
         
         // Clear previous tree before rendering the new one
-        explorerContainer.innerHTML = ''; 
+        explorerTree.innerHTML = '';
         explorerContainer.classList.remove('collapsed');
 
         //Create the root folder manually for it to show up on the explorer
@@ -43,7 +59,7 @@ async function openFolder() {
         const rootUl = document.createElement('ul');
         rootUl.classList.add('tree-list');
         rootUl.appendChild(rootLi);
-        explorerContainer.appendChild(rootUl);
+        explorerTree.appendChild(rootUl);
 
         //Root folder toggle logic
         label.onclick = (e) => {
@@ -54,11 +70,14 @@ async function openFolder() {
             } else {
                 expandedPaths.delete(currentRoot);
             }
-            saaveExplorerState();
+            saveExplorerState();
         }
 
         //Render the rest of the tree
-        await renderTree(folderPath, explorerContainer);
+        await renderTree(folderPath, rootLi);
+
+        // Start C++ IntelliSense for the new workspace
+        if (window.lspInit) window.lspInit(currentRoot);
     }
 }
 
@@ -70,7 +89,7 @@ async function restoreExplorer() {
             currentRoot = state.root;
             expandedPaths = new Set(state.expanded || []);
             
-            explorerContainer.innerHTML = '';
+            explorerTree.innerHTML = '';
             explorerContainer.classList.remove('collapsed');
 
             const rootName = currentRoot.split(/[\\/]/).pop() || currentRoot;
@@ -82,7 +101,7 @@ async function restoreExplorer() {
             label.classList.add('item-label');
             const icon = document.createElement('span');
             icon.classList.add('item-icon');
-            
+
             label.appendChild(icon);
             label.appendChild(document.createTextNode(rootName));
             rootLi.appendChild(label);
@@ -90,7 +109,7 @@ async function restoreExplorer() {
             const rootUl = document.createElement('ul');
             rootUl.classList.add('tree-list');
             rootUl.appendChild(rootLi);
-            explorerContainer.appendChild(rootUl);
+            explorerTree.appendChild(rootUl);
 
             label.onclick = (e) => {
                 e.stopPropagation();
@@ -110,6 +129,9 @@ async function restoreExplorer() {
             if (rootLi.classList.contains('expanded')) {
                 await renderTree(currentRoot, rootLi);
             }
+
+            // Start C++ IntelliSense for the restored workspace
+            if (window.lspInit) window.lspInit(currentRoot);
         } catch (e) {
             console.error("Failed to restore explorer root:", state.root, e);
         }
@@ -183,5 +205,61 @@ async function renderTree(path, container) {
     container.appendChild(ul);
 }
 
+async function refreshExplorer() {
+    if (!currentRoot) return;
+
+    explorerTree.innerHTML = '';
+
+    const rootName = currentRoot.split(/[\\/]/).pop() || currentRoot;
+    const rootLi = document.createElement('li');
+    rootLi.classList.add('tree-item', 'directory');
+    if (expandedPaths.has(currentRoot)) rootLi.classList.add('expanded');
+
+    const label = document.createElement('div');
+    label.classList.add('item-label');
+    const icon = document.createElement('span');
+    icon.classList.add('item-icon');
+
+    label.appendChild(icon);
+    label.appendChild(document.createTextNode(rootName));
+    rootLi.appendChild(label);
+
+    const rootUl = document.createElement('ul');
+    rootUl.classList.add('tree-list');
+    rootUl.appendChild(rootLi);
+    explorerTree.appendChild(rootUl);
+
+    label.onclick = (e) => {
+        e.stopPropagation();
+        rootLi.classList.toggle('expanded');
+        if (rootLi.classList.contains('expanded')) {
+            expandedPaths.add(currentRoot);
+        } else {
+            expandedPaths.delete(currentRoot);
+        }
+        saveExplorerState();
+        if (rootLi.classList.contains('expanded') && rootLi.querySelectorAll('ul').length === 0) {
+            renderTree(currentRoot, rootLi);
+        }
+    };
+
+    if (rootLi.classList.contains('expanded')) {
+        await renderTree(currentRoot, rootLi);
+    }
+
+    // Reload all open tab contents from disk
+    if (window.openFiles) {
+        for (const [filePath, fileData] of window.openFiles) {
+            const result = await window.electronAPI.readFilePath(filePath);
+            if (result && fileData.model) {
+                fileData.model.setValue(result.content);
+                fileData.isDirty = false;
+            }
+        }
+        if (window.updateTabUI) window.updateTabUI();
+    }
+}
+
 window.openFolder = openFolder;
 window.restoreExplorer = restoreExplorer;
+window.refreshExplorer = refreshExplorer;
